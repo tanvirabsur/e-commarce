@@ -25,6 +25,11 @@ export default function HeroVideo() {
       <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 relative z-10 w-full py-16 sm:py-24 flex flex-col justify-between h-full">
         {/* Central Typography & Action Group */}
         <div className="my-auto pt-6 sm:pt-10 max-w-3xl space-y-5">
+          <div className="inline-flex items-center gap-2 bg-black/50 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-xs text-[11px] font-bold tracking-wider text-emerald-400">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>FLASH OFFER: ৳ 500 OFF FIRST ORDER WITH CODE ELYQORVIP • CASH ON DELIVERY NATIONWIDE</span>
+          </div>
+
           <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white uppercase leading-[1.05] drop-shadow-md">
             Refined Style.<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-emerald-300">
@@ -51,6 +56,15 @@ export default function HeroVideo() {
             >
               <span>EXPLORE LOOKBOOK</span>
             </a>
+          </div>
+
+          {/* Quick Category Shortcuts */}
+          <div className="pt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-white/80">
+            <span className="text-white/50 text-[10px] uppercase tracking-wider font-bold mr-1">Trending Categories:</span>
+            <a href="#new-collection" className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xs border border-white/15 transition">👟 Sneakers</a>
+            <a href="#new-collection" className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xs border border-white/15 transition">👗 Artisan Silks</a>
+            <a href="#new-collection" className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xs border border-white/15 transition">👜 Canvas Totes</a>
+            <a href="#new-collection" className="px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xs border border-white/15 transition">🎧 Audio & Wearables</a>
           </div>
         </div>
 

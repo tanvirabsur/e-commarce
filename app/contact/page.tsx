@@ -103,9 +103,9 @@ export default function ContactPage() {
         <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 -mt-8 relative z-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {/* Card 1: Customer Helpline */}
-            <div className="bg-white rounded-lg p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between">
+            <div className="bg-white rounded-xs p-6 border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-md bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xs bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
                   <Phone className="w-5 h-5" />
                 </div>
                 <div>
@@ -131,9 +131,9 @@ export default function ContactPage() {
             </div>
 
             {/* Card 2: Email Support */}
-            <div className="bg-white rounded-lg p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between">
+            <div className="bg-white rounded-xs p-6 border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-md bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xs bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div>
@@ -156,9 +156,9 @@ export default function ContactPage() {
             </div>
 
             {/* Card 3: Experience Center */}
-            <div className="bg-white rounded-lg p-6 border border-slate-200/90 shadow-sm flex flex-col justify-between">
+            <div className="bg-white rounded-xs p-6 border border-slate-200 shadow-2xs flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-10 h-10 rounded-md bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xs bg-[#F1F7ED] text-[#2F6F4E] flex items-center justify-center">
                   <MapPin className="w-5 h-5" />
                 </div>
                 <div>
@@ -181,7 +181,7 @@ export default function ContactPage() {
         <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Form Column (7 Cols) */}
-            <div className="lg:col-span-7 bg-white rounded-xl p-6 sm:p-10 border border-slate-200/90 shadow-xs">
+            <div className="lg:col-span-7 bg-white rounded-xs p-6 sm:p-10 border border-slate-200 shadow-2xs">
               <div className="mb-8">
                 <span className="text-xs uppercase font-bold text-[#2F6F4E] tracking-wider block">
                   Send A Direct Message
@@ -195,7 +195,7 @@ export default function ContactPage() {
               </div>
 
               {submitted ? (
-                <div className="bg-[#F1F7ED] border border-[#2F6F4E]/30 rounded-lg p-8 text-center space-y-4 animate-fade-in">
+                <div className="bg-[#F1F7ED] border border-[#2F6F4E]/30 rounded-xs p-8 text-center space-y-4 animate-fade-in">
                   <div className="w-12 h-12 rounded-full bg-[#2F6F4E] text-white flex items-center justify-center mx-auto">
                     <Send className="w-6 h-6" />
                   </div>
@@ -226,7 +226,7 @@ export default function ContactPage() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Tanvir Ahmed"
-                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
+                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
                       />
                     </div>
 
@@ -240,7 +240,7 @@ export default function ContactPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="e.g. tanvir@example.com"
-                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
+                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
                       />
                     </div>
                   </div>
@@ -255,7 +255,7 @@ export default function ContactPage() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="e.g. +880 1712-345678"
-                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
+                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
                       />
                     </div>
 
@@ -266,7 +266,7 @@ export default function ContactPage() {
                       <select
                         value={inquiryType}
                         onChange={(e) => setInquiryType(e.target.value)}
-                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
+                        className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition"
                       >
                         <option>Order & Delivery Tracking</option>
                         <option>Cash on Delivery & Payment Guarantee</option>
@@ -287,7 +287,7 @@ export default function ContactPage() {
                       value={orderNumber}
                       onChange={(e) => setOrderNumber(e.target.value)}
                       placeholder="e.g. ORD-2026-8941"
-                      className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition font-mono"
+                      className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition font-mono"
                     />
                   </div>
 
@@ -301,14 +301,14 @@ export default function ContactPage() {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder="Describe your inquiry, order query, or question in detail..."
-                      className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-md px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition resize-y"
+                      className="w-full bg-[#F4F5F7] border border-slate-200 focus:border-[#0F2F2A] focus:bg-white rounded-xs px-3.5 py-2.5 text-xs text-[#0F2F2A] focus:outline-none transition resize-y"
                     ></textarea>
                   </div>
 
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="w-full sm:w-auto px-8 py-3.5 rounded-md bg-[#0F2F2A] hover:bg-[#2F6F4E] text-white font-bold text-xs uppercase tracking-wider transition shadow-md btn-press-effect flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-8 py-3.5 rounded-xs bg-[#0F2F2A] hover:bg-[#2F6F4E] text-white font-bold text-xs uppercase tracking-wider transition shadow-md btn-press-effect flex items-center justify-center gap-2"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Submit Inquiry to Concierge</span>
@@ -321,7 +321,7 @@ export default function ContactPage() {
             {/* Sidebar Column: Guarantees & FAQs (5 Cols) */}
             <div className="lg:col-span-5 space-y-6">
               {/* Trust Guarantees Box */}
-              <div className="bg-[#F1F7ED] border border-[#2F6F4E]/30 rounded-xl p-6 space-y-4">
+              <div className="bg-[#F1F7ED] border border-[#2F6F4E]/30 rounded-xs p-6 space-y-4">
                 <h3 className="font-bold text-sm text-[#0F2F2A] flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#2F6F4E]" />
                   <span>The Elyqor Buyer Assurance</span>
@@ -343,7 +343,7 @@ export default function ContactPage() {
               </div>
 
               {/* FAQ Accordion */}
-              <div className="bg-white rounded-xl p-6 border border-slate-200/90 shadow-xs space-y-4">
+              <div className="bg-white rounded-xs p-6 border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center gap-2">
                   <HelpCircle className="w-5 h-5 text-[#2F6F4E]" />
                   <h3 className="font-bold text-sm text-[#0F2F2A]">Frequently Asked Questions</h3>

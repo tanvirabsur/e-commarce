@@ -128,6 +128,7 @@ export default function Footer({ onCategoryClick }: FooterProps) {
         <div className="md:col-span-2 space-y-3">
           <h4 className="text-white font-bold text-xs uppercase tracking-wider drop-shadow-sm">PAGES</h4>
           <ul className="space-y-2 text-slate-200 text-xs drop-shadow-xs">
+            <li><Link href="/about" className="hover:text-emerald-300 transition">About Studio</Link></li>
             <li><Link href="/#new-collection" className="hover:text-emerald-300 transition">All Category</Link></li>
             <li><Link href="/#new-collection" className="hover:text-emerald-300 transition">All Products</Link></li>
             <li><Link href="/#promo-sale" className="hover:text-emerald-300 transition">Special Events</Link></li>
@@ -141,8 +142,8 @@ export default function Footer({ onCategoryClick }: FooterProps) {
         <div className="md:col-span-3 space-y-3">
           <h4 className="text-white font-bold text-xs uppercase tracking-wider drop-shadow-sm">STUDY & SUPPORT</h4>
           <ul className="space-y-2 text-slate-200 text-xs drop-shadow-xs">
-            <li><Link href="/contact" className="hover:text-emerald-300 transition">Tracking Package</Link></li>
-            <li><Link href="/contact" className="hover:text-emerald-300 transition">FAQ & Customer Helpline</Link></li>
+            <li><Link href="/tracking" className="hover:text-emerald-300 transition">Track Courier Package</Link></li>
+            <li><Link href="/faq" className="hover:text-emerald-300 transition">FAQ & Customer Helpline</Link></li>
             <li><Link href="/admin" className="hover:text-emerald-300 transition">Platform Console</Link></li>
             <li><Link href="/stores/apex-gadgets-lab" className="hover:text-emerald-300 transition">Merchant Directory</Link></li>
             <li><Link href="/register" className="hover:text-emerald-300 transition">Register as Merchant</Link></li>

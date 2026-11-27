@@ -208,6 +208,12 @@ export default function Navbar({
           <Link href="/stores/apex-gadgets-lab" className="text-slate-600 hover:text-[#0F2F2A] transition">
             STORE LOCATION
           </Link>
+          <Link href="/about" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            ABOUT US
+          </Link>
+          <Link href="/tracking" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            TRACK ORDER
+          </Link>
           <Link href="/contact" className="text-slate-600 hover:text-[#0F2F2A] transition">
             CONTACT US
           </Link>
@@ -230,6 +236,9 @@ export default function Navbar({
             <Link href="/" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Home</Link>
             <a href="/#new-collection" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Most Pick</a>
             <a href="/#promo-sale" className="p-2 hover:bg-slate-50 rounded text-rose-600 font-bold">Sale 50% Off</a>
+            <Link href="/about" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">About Us</Link>
+            <Link href="/tracking" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Track Order</Link>
+            <Link href="/faq" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Help & FAQ</Link>
             <Link href="/contact" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Contact Us</Link>
             <Link href="/login" className="p-2 hover:bg-slate-50 rounded text-[#2F6F4E]">Sign In / Register</Link>
             <Link href="/seller" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Merchant Hub</Link>

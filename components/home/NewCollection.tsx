@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { Heart, Star, ShieldCheck } from "lucide-react";
 import { Product } from "@/lib/types";
 
 interface NewCollectionProps {
@@ -114,12 +114,22 @@ export default function NewCollection({
                     Casual Shoe
                   </Link>
                 </h3>
-                <p className="text-xs font-bold text-emerald-400 mt-0.5">৳ {row1CasualShoe.price.toLocaleString()}</p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <p className="text-xs font-bold text-emerald-400">৳ {row1CasualShoe.price.toLocaleString()}</p>
+                  {row1CasualShoe.compareAtPrice && (
+                    <span className="text-[10px] text-white/40 line-through">৳ {row1CasualShoe.compareAtPrice.toLocaleString()}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold mt-1">
+                  <Star className="w-2.5 h-2.5 fill-amber-300" />
+                  <span>{row1CasualShoe.rating}</span>
+                  <span className="text-white/40">• COD Ready</span>
+                </div>
               </div>
 
               <button
                 onClick={() => onAddToCart({ id: row1CasualShoe.id, name: row1CasualShoe.name, price: row1CasualShoe.price, img: row1CasualShoe.media[0]?.url })}
-                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider"
+                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider shrink-0"
               >
                 + Bag
               </button>
@@ -157,12 +167,22 @@ export default function NewCollection({
                     Gray-Shirt
                   </Link>
                 </h3>
-                <p className="text-xs font-bold text-emerald-400 mt-0.5">৳ {row1KnitPolo.price.toLocaleString()}</p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <p className="text-xs font-bold text-emerald-400">৳ {row1KnitPolo.price.toLocaleString()}</p>
+                  {row1KnitPolo.compareAtPrice && (
+                    <span className="text-[10px] text-white/40 line-through">৳ {row1KnitPolo.compareAtPrice.toLocaleString()}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold mt-1">
+                  <Star className="w-2.5 h-2.5 fill-amber-300" />
+                  <span>{row1KnitPolo.rating}</span>
+                  <span className="text-white/40">• Verified Artisan Look</span>
+                </div>
               </div>
 
               <button
                 onClick={() => onAddToCart({ id: row1KnitPolo.id, name: row1KnitPolo.name, price: row1KnitPolo.price, img: row1KnitPolo.media[0]?.url })}
-                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider"
+                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider shrink-0"
               >
                 + Bag
               </button>
@@ -196,12 +216,22 @@ export default function NewCollection({
                     Woman Tote Bag
                   </Link>
                 </h3>
-                <p className="text-xs font-bold text-emerald-400 mt-0.5">৳ {row1CyanTote.price.toLocaleString()}</p>
+                <div className="flex items-baseline gap-1.5 mt-0.5">
+                  <p className="text-xs font-bold text-emerald-400">৳ {row1CyanTote.price.toLocaleString()}</p>
+                  {row1CyanTote.compareAtPrice && (
+                    <span className="text-[10px] text-white/40 line-through">৳ {row1CyanTote.compareAtPrice.toLocaleString()}</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold mt-1">
+                  <Star className="w-2.5 h-2.5 fill-amber-300" />
+                  <span>{row1CyanTote.rating}</span>
+                  <span className="text-white/40">• Canvas Handloom</span>
+                </div>
               </div>
 
               <button
                 onClick={() => onAddToCart({ id: row1CyanTote.id, name: row1CyanTote.name, price: row1CyanTote.price, img: row1CyanTote.media[0]?.url })}
-                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider"
+                className="text-[11px] font-bold text-[#0F2F2A] bg-white hover:bg-emerald-400 hover:text-black px-3.5 py-1.5 rounded-md transition shadow-sm uppercase tracking-wider shrink-0"
               >
                 + Bag
               </button>
