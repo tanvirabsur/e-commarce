@@ -13,12 +13,16 @@ import {
 } from "lucide-react";
 import { MOCK_STORES, MOCK_PRODUCTS } from "@/lib/mock-data";
 import { generateStoreSchema } from "@/lib/seo-config";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 
 interface PageProps {
   params: Promise<{
     slug: string;
   }>;
 }
+
+export const instant = false;
 
 export function generateStaticParams() {
   return MOCK_STORES.map((store) => ({
@@ -70,21 +74,7 @@ export default async function StorePage({ params }: PageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
       />
 
-      {/* Header */}
-      <header className="bg-white border-b border-[#E6EFE2] sticky top-0 z-50 shadow-xs">
-        <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 h-16 flex items-center justify-between">
-          <Link href="/" className="font-black text-2xl tracking-tight text-[#0F2F2A]">
-            ELYQOR
-          </Link>
-          <Link 
-            href="/" 
-            className="text-xs font-bold text-slate-600 hover:text-[#2F6F4E] flex items-center gap-1.5 transition"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Marketplace</span>
-          </Link>
-        </div>
-      </header>
+      <Navbar />
 
       {/* Store Cover Banner & Profile */}
       <div className="relative">
@@ -213,6 +203,8 @@ export default async function StorePage({ params }: PageProps) {
           </div>
         )}
       </main>
+
+      <Footer />
     </div>
   );
 }
