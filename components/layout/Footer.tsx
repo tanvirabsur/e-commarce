@@ -191,14 +191,14 @@ export default function Footer({ onCategoryClick }: FooterProps) {
 
           {/* HELP & ORDER ASSURANCE (3 cols) */}
           <div className="md:col-span-3 space-y-3">
-            <h4 className="text-white font-bold text-xs uppercase tracking-wider">ASSURANCE & SUPPORT</h4>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider">POLICIES & ASSURANCE</h4>
             <ul className="space-y-2 text-white/70 text-xs">
               <li><Link href="/inspection-guarantee" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block font-semibold">Doorstep Inspection Policy</Link></li>
+              <li><Link href="/shipping-policy" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Shipping & Delivery Policy</Link></li>
               <li><Link href="/returns" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">7-Day Return & Exchange</Link></li>
-              <li><Link href="/tracking" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Track Courier Package</Link></li>
+              <li><Link href="/merchant-policy" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Merchant Code of Conduct</Link></li>
+              <li><Link href="/tracking" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Live Courier Radar</Link></li>
               <li><Link href="/faq" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">FAQ & Shopping Help</Link></li>
-              <li><Link href="/admin" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Platform Console</Link></li>
-              <li><Link href="/login" className="hover:text-emerald-300 hover:translate-x-0.5 transition-all inline-block">Customer Sign In</Link></li>
             </ul>
 
             {/* Support Callout */}
@@ -226,15 +226,17 @@ export default function Footer({ onCategoryClick }: FooterProps) {
           </div>
         </div>
 
-        {/* Bottom Copyright */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-white/50 text-[11px]">
+        {/* Bottom Copyright & Legal Strip */}
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-white/50 text-[11px]">
           <p>© 2026 Elyqor Technologies Ltd. All rights reserved. Dhaka, Bangladesh.</p>
-          <div className="flex items-center gap-5">
-            <Link href="/about" className="hover:text-white transition">About Us</Link>
-            <Link href="/faq" className="hover:text-white transition">Privacy Policy</Link>
-            <Link href="/faq" className="hover:text-white transition">Terms of Service</Link>
-            <Link href="/sitemap.xml" target="_blank" className="hover:text-white transition">XML Sitemap</Link>
-            <Link href="/robots.txt" target="_blank" className="hover:text-white transition">Robots.txt</Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <Link href="/privacy-policy" className="hover:text-white transition">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="hover:text-white transition">Terms of Service</Link>
+            <Link href="/returns" className="hover:text-white transition">Return Policy</Link>
+            <Link href="/shipping-policy" className="hover:text-white transition">Shipping Policy</Link>
+            <Link href="/cookie-policy" className="hover:text-white transition">Cookie Policy</Link>
+            <Link href="/merchant-policy" className="hover:text-white transition">Merchant Policy</Link>
+            <Link href="/sitemap.xml" target="_blank" className="hover:text-white transition">Sitemap</Link>
           </div>
         </div>
       </div>
