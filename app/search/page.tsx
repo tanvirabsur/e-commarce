@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, Suspense } from "react";
+import { useState, useMemo, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, LayoutList, LayoutGrid, SlidersHorizontal, ArrowUpDown, X, ShieldCheck } from "lucide-react";
@@ -10,6 +10,8 @@ import Toast from "@/components/ui/Toast";
 import CartDrawer, { CartItem } from "@/components/ui/CartDrawer";
 import QuickViewModal from "@/components/ui/QuickViewModal";
 import FiverrProductListCard from "@/components/product/FiverrProductListCard";
+import PersonalShopperBot from "@/components/ai/PersonalShopperBot";
+import { searchApi } from "@/lib/api-client";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product } from "@/lib/types";
 
@@ -98,6 +100,34 @@ function SearchContent() {
     return result;
   }, [approvedProducts, query, selectedCategory, priceRange, sortBy]);
 
+  const [serverResults, setServerResults] = useState<Product[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchApi() {
+      try {
+        const res = await searchApi.search({
+          q: query,
+          category: selectedCategory,
+          priceRange,
+          viewMode,
+          sortBy,
+        });
+        if (active && res.success && res.data?.results) {
+          setServerResults(res.data.results);
+        }
+      } catch {
+        // Fallback to local
+      }
+    }
+    fetchApi();
+    return () => {
+      active = false;
+    };
+  }, [query, selectedCategory, priceRange, viewMode, sortBy]);
+
+  const displayedResults = serverResults || searchResults;
+
   const toggleWishlist = (id: string) => {
     setWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -179,7 +209,7 @@ function SearchContent() {
                 </span>
               </p>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F2F2A] tracking-tight font-serif sm:font-sans mt-0.5">
-                {searchResults.length} Verified Products Found
+                {displayedResults.length} Verified Products Found
               </h1>
             </div>
 
@@ -294,7 +324,7 @@ function SearchContent() {
         </div>
 
         {/* Results Container */}
-        {searchResults.length === 0 ? (
+        {displayedResults.length === 0 ? (
           <div className="text-center py-20 bg-white border border-[#E0E8E1] rounded-xs space-y-4">
             <Search className="w-12 h-12 text-gray-300 mx-auto" />
             <div className="space-y-1">
@@ -319,7 +349,7 @@ function SearchContent() {
         ) : viewMode === "list" ? (
           /* Fiverr-Style Horizontal List View */
           <div className="space-y-4">
-            {searchResults.map((product) => (
+            {displayedResults.map((product) => (
               <FiverrProductListCard
                 key={product.id}
                 product={product}
@@ -333,7 +363,7 @@ function SearchContent() {
         ) : (
           /* Grid View */
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {searchResults.map((product) => {
+            {displayedResults.map((product) => {
               const primaryImg =
                 product.media.find((m) => m.isPrimary)?.url ||
                 product.media[0]?.url ||
@@ -381,6 +411,12 @@ function SearchContent() {
         isOpen={!!quickViewProduct}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
+        onAddToCart={handleAddToCart}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      {/* AI Personal Shopper & Stylist Concierge Bot */}
+      <PersonalShopperBot
         onAddToCart={handleAddToCart}
         onOpenCart={() => setCartOpen(true)}
       />

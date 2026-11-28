@@ -8,6 +8,7 @@ import Footer from "@/components/layout/Footer";
 import Toast from "@/components/ui/Toast";
 import CartDrawer, { CartItem } from "@/components/ui/CartDrawer";
 import QuickViewModal from "@/components/ui/QuickViewModal";
+import PersonalShopperBot from "@/components/ai/PersonalShopperBot";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
 import { Product } from "@/lib/types";
 
@@ -412,6 +413,12 @@ export default function ShopPage() {
         isOpen={!!quickViewProduct}
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
+        onAddToCart={handleAddToCart}
+        onOpenCart={() => setCartOpen(true)}
+      />
+
+      {/* AI Personal Shopper & Stylist Concierge Bot */}
+      <PersonalShopperBot
         onAddToCart={handleAddToCart}
         onOpenCart={() => setCartOpen(true)}
       />

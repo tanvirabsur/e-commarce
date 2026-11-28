@@ -20,6 +20,7 @@ import {
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Toast from "@/components/ui/Toast";
+import { authApi, setAuthToken } from "@/lib/api-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -31,11 +32,40 @@ export default function LoginPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
 
     setIsLoading(true);
+
+    try {
+      // Connect to Live Backend REST API
+      const res = await authApi.login(email.trim(), password);
+      if (res.success && res.data?.token) {
+        setAuthToken(res.data.token);
+        setIsLoading(false);
+        setToastMessage(`Signed in successfully as ${res.data.user.name || (role === "customer" ? "Customer" : "Merchant")}!`);
+        setTimeout(() => {
+          if (res.data.user.role === "admin" || res.data.user.role === "authority") {
+            router.push("/admin");
+          } else if (res.data.user.role === "seller" || role === "merchant") {
+            router.push("/seller");
+          } else {
+            router.push("/");
+          }
+        }, 800);
+        return;
+      } else if (res.error?.message) {
+        setIsLoading(false);
+        setToastMessage(res.error.message);
+        setTimeout(() => setToastMessage(null), 3000);
+        return;
+      }
+    } catch {
+      // Fallback below
+    }
+
+    // Local Fallback Simulation
     setTimeout(() => {
       setIsLoading(false);
       setToastMessage(`Signed in successfully as ${role === "customer" ? "Customer" : "Merchant"}!`);
@@ -48,11 +78,11 @@ export default function LoginPage() {
   const handleDemoFill = (demoRole: "customer" | "merchant") => {
     setRole(demoRole);
     if (demoRole === "customer") {
-      setEmail("customer@elyqor.com");
-      setPassword("elyqor2026");
+      setEmail("buyer@gmail.com");
+      setPassword("password123");
     } else {
-      setEmail("merchant@apexgadgets.com");
-      setPassword("merchant2026");
+      setEmail("seller@apexgadgets.com");
+      setPassword("password123");
     }
     setToastMessage(`Demo credentials loaded for ${demoRole}. Click 'Sign In' to proceed.`);
     setTimeout(() => setToastMessage(null), 3000);

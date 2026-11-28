@@ -24,6 +24,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Toast from "@/components/ui/Toast";
 import CartDrawer, { CartItem } from "@/components/ui/CartDrawer";
+import PersonalShopperBot from "@/components/ai/PersonalShopperBot";
 
 interface ProductDetailViewProps {
   product: Product;
@@ -107,6 +108,27 @@ export default function ProductDetailView({
   const handleBuyNow = () => {
     handleAddToCart();
     setCartOpen(true);
+  };
+
+  const handleAddProductFromBot = (p: { id: string; name: string; price: number; img?: string }) => {
+    setCartItems((prev) => {
+      const exists = prev.find((i) => i.id === p.id);
+      if (exists) {
+        return prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i));
+      }
+      return [
+        ...prev,
+        {
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          qty: 1,
+          img: p.img || "",
+        },
+      ];
+    });
+    setToastMessage(`Added "${p.name.slice(0, 22)}..." to your bag!`);
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
   const handleShare = () => {
@@ -696,6 +718,12 @@ export default function ProductDetailView({
           </section>
         )}
       </main>
+
+      {/* AI Personal Shopper & Stylist Concierge Bot */}
+      <PersonalShopperBot
+        onAddToCart={handleAddProductFromBot}
+        onOpenCart={() => setCartOpen(true)}
+      />
 
       <Footer />
     </div>

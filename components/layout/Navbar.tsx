@@ -12,8 +12,9 @@ import {
   X,
   Menu
 } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { MOCK_PRODUCTS } from "@/lib/mock-data";
+import { searchApi } from "@/lib/api-client";
 
 interface NavbarProps {
   searchKeyword?: string;
@@ -44,7 +45,31 @@ export default function Navbar({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
 
+  const [apiSuggestions, setApiSuggestions] = useState<any[] | null>(null);
+
+  useEffect(() => {
+    if (!searchKeyword || searchKeyword.trim().length < 2) {
+      setApiSuggestions(null);
+      return;
+    }
+    let active = true;
+    searchApi
+      .autocomplete(searchKeyword.trim())
+      .then((res) => {
+        if (active && res.success && res.data?.suggestions && res.data.suggestions.length > 0) {
+          setApiSuggestions(res.data.suggestions);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [searchKeyword]);
+
   const searchSuggestions = useMemo(() => {
+    if (apiSuggestions && apiSuggestions.length > 0) {
+      return apiSuggestions;
+    }
     if (!searchKeyword || searchKeyword.trim().length < 2) return [];
     const q = searchKeyword.toLowerCase();
     return MOCK_PRODUCTS.filter(
@@ -54,7 +79,7 @@ export default function Navbar({
           p.category.toLowerCase().includes(q) ||
           p.sellerName.toLowerCase().includes(q))
     ).slice(0, 4);
-  }, [searchKeyword]);
+  }, [searchKeyword, apiSuggestions]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,8 +196,19 @@ export default function Navbar({
                     No immediate match. Press Enter to view full catalog search.
                   </div>
                 ) : (
-                  searchSuggestions.map((product) => {
-                    const img = product.media.find((m) => m.isPrimary)?.url || product.media[0]?.url;
+                  searchSuggestions.map((product: any) => {
+                    const img =
+                      product.thumbnail ||
+                      product.media?.find((m: any) => m.isPrimary)?.url ||
+                      product.media?.[0]?.url ||
+                      "";
+                    const formattedPrice =
+                      product.priceFormatted ||
+                      (product.price ? `৳ ${product.price.toLocaleString("en-BD")}` : "");
+                    const subText = product.sellerName
+                      ? `by ${product.sellerName} • ${product.category}`
+                      : product.category;
+
                     return (
                       <Link
                         key={product.id}
@@ -190,14 +226,14 @@ export default function Navbar({
                             <p className="font-bold text-xs text-[#0F2F2A] group-hover:text-[#2F6F4E] truncate">
                               {product.name}
                             </p>
-                            <p className="text-[10px] text-[#556961]">
-                              by {product.sellerName} • {product.category}
+                            <p className="text-[10px] text-[#556961] truncate">
+                              {subText}
                             </p>
                           </div>
                         </div>
 
                         <span className="font-extrabold text-xs text-[#0F2F2A] shrink-0 font-serif sm:font-sans">
-                          ৳ {product.price.toLocaleString("en-BD")}
+                          {formattedPrice}
                         </span>
                       </Link>
                     );

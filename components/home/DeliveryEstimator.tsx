@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Truck, MapPin, ShieldCheck, CheckCircle2, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { cartApi } from "@/lib/api-client";
 
 interface DistrictRate {
   name: string;
@@ -66,8 +67,30 @@ const DISTRICT_DATA: Record<string, DistrictRate> = {
 
 export default function DeliveryEstimator() {
   const [selectedDistrict, setSelectedDistrict] = useState<string>("dhaka");
+  const [liveRate, setLiveRate] = useState<any | null>(null);
 
-  const rate = DISTRICT_DATA[selectedDistrict] || DISTRICT_DATA.other;
+  useEffect(() => {
+    let active = true;
+    cartApi
+      .getQuote([{ id: "prd_01", quantity: 1 }], selectedDistrict)
+      .then((res) => {
+        if (active && res.success && res.data) {
+          setLiveRate(res.data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [selectedDistrict]);
+
+  const fallback = DISTRICT_DATA[selectedDistrict] || DISTRICT_DATA.other;
+  const rate = {
+    ...fallback,
+    fee: liveRate ? liveRate.shippingCharge : fallback.fee,
+    eta: liveRate?.estimatedDeliveryTime || fallback.eta,
+    freeThreshold: liveRate?.freeDeliveryThreshold || fallback.freeThreshold,
+  };
 
   return (
     <section className="w-full bg-[#FAFCF9] py-14 sm:py-18 font-sans border-b border-[#E3EAE4]">

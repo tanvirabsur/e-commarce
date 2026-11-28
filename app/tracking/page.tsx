@@ -15,36 +15,70 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import { trackingApi } from "@/lib/api-client";
 
 export default function TrackingPage() {
-  const [orderQuery, setOrderQuery] = useState("ORD-2026-8941");
+  const [orderQuery, setOrderQuery] = useState("ST-BD-89210-DH");
   const [searched, setSearched] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [liveOrder, setLiveOrder] = useState<any | null>(null);
 
   const mockOrder = {
-    id: "ORD-2026-8941",
-    customerName: "Sabbir Ahmed",
+    id: "ST-BD-89210-DH",
+    customerName: "Sabbir Hossain",
     phone: "+880 1755-123456",
-    address: "House 24, Road 7, Sector 3, Uttara, Dhaka",
+    address: "House 24, Road 11, Banani, Dhaka",
     item: "Ultra 2 Titanium Smartwatch - 2.19\" AMOLED",
     qty: 1,
     totalPrice: 1850,
     courier: "Steadfast Express Logistics",
-    trackingCode: "SF-892147160",
+    trackingCode: "ST-BD-89210-DH",
     estimatedDelivery: "Tomorrow by 5:00 PM",
     steps: [
-      { title: "Order Confirmed & Verified", time: "Nov 26, 10:15 AM", done: true, desc: "Order details verified by Elyqor Concierge" },
-      { title: "Packed by Merchant Atelier", time: "Nov 26, 02:40 PM", done: true, desc: "Quality seal and inspection badge applied" },
-      { title: "Dispatched to Courier Hub", time: "Nov 27, 08:30 AM", done: true, desc: "Package sorted at Tejgaon Logistics Center" },
-      { title: "Out for Doorstep Delivery", time: "Today, 11:00 AM", done: true, current: true, desc: "Rider on the way. Doorstep inspection enabled." },
-      { title: "Payment & Inspection Completed", time: "Pending", done: false, desc: "Inspect items and hand over Cash on Delivery" }
+      { title: "Order Confirmed & Verified", time: "Feb 28, 10:15 AM", done: true, desc: "Order details verified by Elyqor Concierge" },
+      { title: "Quality Inspection Passed", time: "Feb 28, 02:40 PM", done: true, desc: "Elyqor 7-point open-box inspection certified" },
+      { title: "Dispatched via Steadfast Courier", time: "March 01, 10:30 AM", done: true, desc: "Consignment sorted at Tejgaon Logistics Hub" },
+      { title: "Out for Doorstep Delivery", time: "Today, 11:00 AM", done: true, current: true, desc: "Rider on the way. Open-box doorstep inspection active." },
+      { title: "Delivered & COD Received", time: "Pending", done: false, desc: "Inspect items and hand over Cash on Delivery" }
     ]
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!orderQuery) return;
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!orderQuery.trim()) return;
+
+    setLoading(true);
     setSearched(true);
+    try {
+      const res = await trackingApi.track(orderQuery.trim());
+      if (res.success && res.data) {
+        setLiveOrder(res.data);
+      } else {
+        setLiveOrder(null);
+      }
+    } catch {
+      setLiveOrder(null);
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const currentId = liveOrder?.trackingNumber || liveOrder?.orderNumber || mockOrder.id;
+  const currentStatus = liveOrder?.fulfillmentStatus
+    ? liveOrder.fulfillmentStatus.replace(/_/g, " ").toUpperCase()
+    : "Out for Delivery";
+  const currentSteps = liveOrder?.timeline
+    ? liveOrder.timeline.map((t: any) => ({
+        title: t.step,
+        time: t.date ? new Date(t.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Pending",
+        done: t.done,
+        current: t.step.toLowerCase().includes("out for delivery"),
+        desc: t.description,
+      }))
+    : mockOrder.steps;
+  const customerName = liveOrder?.customerName || mockOrder.customerName;
+  const address = liveOrder?.deliveryAddress || mockOrder.address;
+  const courier = liveOrder?.courierProvider || mockOrder.courier;
 
   return (
     <div className="min-h-screen bg-[#FAFCF9] text-[#0F2F2A] flex flex-col font-sans selection:bg-[#2F6F4E] selection:text-white antialiased">
@@ -111,20 +145,20 @@ export default function TrackingPage() {
                       Live Delivery Progress
                     </span>
                     <h2 className="text-xl font-bold text-[#0F2F2A] mt-0.5 font-mono">
-                      {mockOrder.id}
+                      {currentId}
                     </h2>
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="bg-[#F1F7ED] text-[#2F6F4E] border border-[#2F6F4E]/30 px-3 py-1 rounded-xs text-xs font-bold flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span>Out for Delivery</span>
+                      <span>{currentStatus}</span>
                     </span>
                   </div>
                 </div>
 
                 {/* Timeline list */}
                 <div className="space-y-6 relative before:absolute before:left-3.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
-                  {mockOrder.steps.map((step, idx) => (
+                  {currentSteps.map((step: any, idx: number) => (
                     <div key={idx} className="relative flex items-start gap-4 text-xs">
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 z-10 ${
                         step.current 
@@ -166,16 +200,16 @@ export default function TrackingPage() {
                   <div className="space-y-3">
                     <div>
                       <span className="text-slate-400 text-[10px] uppercase font-bold block">Delivery Address</span>
-                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{mockOrder.address}</p>
+                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{address}</p>
                     </div>
                     <div>
                       <span className="text-slate-400 text-[10px] uppercase font-bold block">Recipient & Phone</span>
-                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{mockOrder.customerName} ({mockOrder.phone})</p>
+                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{customerName}</p>
                     </div>
                     <div>
                       <span className="text-slate-400 text-[10px] uppercase font-bold block">Courier Partner</span>
-                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{mockOrder.courier}</p>
-                      <p className="text-slate-500 font-mono text-[11px]">Consignment: {mockOrder.trackingCode}</p>
+                      <p className="font-semibold text-[#0F2F2A] mt-0.5">{courier}</p>
+                      <p className="text-slate-500 font-mono text-[11px]">Consignment: {currentId}</p>
                     </div>
                     <div>
                       <span className="text-slate-400 text-[10px] uppercase font-bold block">Payment Method</span>

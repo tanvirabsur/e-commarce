@@ -1,19 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ShieldCheck, Star, MapPin, Package, ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import { MOCK_STORES } from "@/lib/mock-data";
+import { storesApi } from "@/lib/api-client";
 
 export default function StoresDirectoryPage() {
   const [selectedDistrict, setSelectedDistrict] = useState<string>("all");
   const [searchKeyword, setSearchKeyword] = useState<string>("");
+  const [stores, setStores] = useState<any[]>(MOCK_STORES);
+
+  useEffect(() => {
+    let active = true;
+    storesApi
+      .getAll()
+      .then((res) => {
+        if (active && res.success && res.data?.stores && res.data.stores.length > 0) {
+          setStores(res.data.stores);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const districts = ["all", "Dhaka", "Chittagong"];
 
-  const filteredStores = MOCK_STORES.filter((store) => {
+  const filteredStores = stores.filter((store) => {
     const matchDistrict = selectedDistrict === "all" || store.district.toLowerCase() === selectedDistrict.toLowerCase();
     const matchSearch =
       !searchKeyword.trim() ||

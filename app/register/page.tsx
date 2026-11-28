@@ -22,6 +22,7 @@ import {
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import Toast from "@/components/ui/Toast";
+import { authApi, setAuthToken } from "@/lib/api-client";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function RegisterPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreedToTerms) {
       setToastMessage("Please accept Elyqor's Terms of Service and Doorstep Inspection Policy.");
@@ -52,6 +53,54 @@ export default function RegisterPage() {
     }
 
     setIsLoading(true);
+
+    try {
+      if (accountType === "customer") {
+        const res = await authApi.registerBuyer({
+          name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          password,
+        });
+        if (res.success && res.data?.token) {
+          setAuthToken(res.data.token);
+          setIsLoading(false);
+          setToastMessage("Welcome to Elyqor Studio! Your customer profile is ready.");
+          setTimeout(() => router.push("/"), 1000);
+          return;
+        } else if (res.error?.message) {
+          setIsLoading(false);
+          setToastMessage(res.error.message);
+          setTimeout(() => setToastMessage(null), 3000);
+          return;
+        }
+      } else {
+        const res = await authApi.registerSeller({
+          name: fullName.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          password,
+          storeName: storeName.trim(),
+          district,
+        });
+        if (res.success && res.data?.token) {
+          setAuthToken(res.data.token);
+          setIsLoading(false);
+          setToastMessage(`Store "${storeName}" registered! Logged in as merchant.`);
+          setTimeout(() => router.push("/seller"), 1000);
+          return;
+        } else if (res.error?.message) {
+          setIsLoading(false);
+          setToastMessage(res.error.message);
+          setTimeout(() => setToastMessage(null), 3000);
+          return;
+        }
+      }
+    } catch {
+      // Fallback
+    }
+
+    // Local Fallback Simulation
     setTimeout(() => {
       setIsLoading(false);
       setToastMessage(

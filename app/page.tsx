@@ -13,6 +13,7 @@ import Toast from "@/components/ui/Toast";
 import CartDrawer, { CartItem } from "@/components/ui/CartDrawer";
 import QuickViewModal from "@/components/ui/QuickViewModal";
 import LivePurchaseNotifier from "@/components/ui/LivePurchaseNotifier";
+import PersonalShopperBot from "@/components/ai/PersonalShopperBot";
 import FiverrProductListCard from "@/components/product/FiverrProductListCard";
 import HeroVideo from "@/components/home/HeroVideo";
 import EcomTrustStrip from "@/components/home/EcomTrustStrip";
@@ -262,6 +263,12 @@ export default function HomePage() {
 
       {/* Real-time Social Proof Purchase Notifications */}
       <LivePurchaseNotifier />
+
+      {/* AI Personal Shopper & Stylist Concierge Bot */}
+      <PersonalShopperBot
+        onAddToCart={handleAddToCart}
+        onOpenCart={() => setCartOpen(true)}
+      />
 
       {/* High-End Cinematic Ambient Video Footer */}
       <Footer onCategoryClick={(cat) => setSelectedCategory(cat)} />
