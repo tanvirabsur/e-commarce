@@ -90,11 +90,6 @@ export default function RegisterPage() {
           {/* Left Column: Rich Editorial Hero Content (7 cols) */}
           <div className="lg:col-span-7 space-y-8 pr-0 lg:pr-8">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-xs text-[11px] font-bold uppercase tracking-widest text-emerald-400">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Join Elyqor Bangladesh</span>
-              </div>
-
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white uppercase leading-[1.08] font-serif sm:font-sans">
                 Empowering Craft.<br />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-emerald-300">

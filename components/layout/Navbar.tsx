@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { 
   Search, 
   ShoppingBag, 
@@ -11,7 +12,8 @@ import {
   X,
   Menu
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { MOCK_PRODUCTS } from "@/lib/mock-data";
 
 interface NavbarProps {
   searchKeyword?: string;
@@ -38,7 +40,29 @@ export default function Navbar({
   genderFilter,
   onSelectGender,
 }: NavbarProps) {
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  const searchSuggestions = useMemo(() => {
+    if (!searchKeyword || searchKeyword.trim().length < 2) return [];
+    const q = searchKeyword.toLowerCase();
+    return MOCK_PRODUCTS.filter(
+      (p) =>
+        p.approvalStatus === "approved" &&
+        (p.name.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q) ||
+          p.sellerName.toLowerCase().includes(q))
+    ).slice(0, 4);
+  }, [searchKeyword]);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchKeyword && searchKeyword.trim()) {
+      setSearchFocused(false);
+      router.push(`/search?q=${encodeURIComponent(searchKeyword.trim())}`);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200/80 transition-all font-sans">
@@ -102,22 +126,93 @@ export default function Navbar({
 
         {/* Centered Sleek Search Bar */}
         <div className="flex-1 max-w-xl mx-auto relative hidden md:block">
-          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword && setSearchKeyword(e.target.value)}
-            placeholder="Search product, style, artisan category..."
-            className="w-full bg-[#F4F5F7] border border-slate-200/80 hover:border-slate-300 focus:border-[#0F2F2A] focus:bg-white rounded-lg pl-11 pr-10 py-2.5 text-xs text-[#0F2F2A] placeholder:text-slate-400 focus:outline-none transition shadow-2xs"
-          />
-          {searchKeyword && setSearchKeyword && (
-            <button 
-              type="button" 
-              onClick={() => setSearchKeyword("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchKeyword}
+              onFocus={() => setSearchFocused(true)}
+              onChange={(e) => setSearchKeyword && setSearchKeyword(e.target.value)}
+              placeholder="Search product, style, artisan category... (Press Enter)"
+              className="w-full bg-[#F4F5F7] border border-slate-200/80 hover:border-slate-300 focus:border-[#0F2F2A] focus:bg-white rounded-lg pl-11 pr-10 py-2.5 text-xs text-[#0F2F2A] placeholder:text-slate-400 focus:outline-none transition shadow-2xs"
+            />
+            {searchKeyword && (
+              <button 
+                type="button" 
+                onClick={() => setSearchKeyword && setSearchKeyword("")}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </form>
+
+          {/* Live Fiverr-Style Dropdown Autocomplete */}
+          {searchFocused && searchKeyword.trim().length >= 2 && (
+            <>
+              <div 
+                className="fixed inset-0 z-30" 
+                onClick={() => setSearchFocused(false)} 
+              />
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-[#E3EAE4] rounded-xs shadow-2xl z-40 overflow-hidden divide-y divide-[#F0F4F0] animate-fade-in font-sans">
+                <div className="p-3 bg-[#FAFCF9] flex items-center justify-between text-[11px] text-[#556961]">
+                  <span>Matching items for &quot;<strong>{searchKeyword}</strong>&quot;</span>
+                  <Link 
+                    href={`/search?q=${encodeURIComponent(searchKeyword.trim())}`}
+                    onClick={() => setSearchFocused(false)}
+                    className="text-[#2F6F4E] font-bold hover:underline"
+                  >
+                    View All in List View →
+                  </Link>
+                </div>
+
+                {searchSuggestions.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-gray-400">
+                    No immediate match. Press Enter to view full catalog search.
+                  </div>
+                ) : (
+                  searchSuggestions.map((product) => {
+                    const img = product.media.find((m) => m.isPrimary)?.url || product.media[0]?.url;
+                    return (
+                      <Link
+                        key={product.id}
+                        href={`/products/${product.slug}`}
+                        onClick={() => setSearchFocused(false)}
+                        className="p-3 hover:bg-[#F6FAF7] flex items-center justify-between gap-3 transition group"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={img}
+                            alt={product.name}
+                            className="w-10 h-10 rounded-xs object-cover bg-gray-100 shrink-0 border border-gray-200"
+                          />
+                          <div className="min-w-0">
+                            <p className="font-bold text-xs text-[#0F2F2A] group-hover:text-[#2F6F4E] truncate">
+                              {product.name}
+                            </p>
+                            <p className="text-[10px] text-[#556961]">
+                              by {product.sellerName} • {product.category}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span className="font-extrabold text-xs text-[#0F2F2A] shrink-0 font-serif sm:font-sans">
+                          ৳ {product.price.toLocaleString("en-BD")}
+                        </span>
+                      </Link>
+                    );
+                  })
+                )}
+
+                <Link
+                  href={`/search?q=${encodeURIComponent(searchKeyword.trim())}`}
+                  onClick={() => setSearchFocused(false)}
+                  className="block p-3 text-center bg-[#0F2F2A] text-white hover:bg-[#2F6F4E] text-xs font-bold uppercase tracking-wider transition"
+                >
+                  Explore All Results in Fiverr List View
+                </Link>
+              </div>
+            </>
           )}
         </div>
 
@@ -170,7 +265,13 @@ export default function Navbar({
       <div className="border-t border-slate-100 hidden lg:block">
         <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex items-center justify-center gap-6 sm:gap-9 overflow-x-auto py-2.5 text-xs font-semibold uppercase tracking-wider whitespace-nowrap scrollbar-none">
           <Link href="/" className="text-[#0F2F2A] hover:text-[#2F6F4E] transition font-bold border-b-2 border-[#0F2F2A] pb-0.5">
-            NEW ARRIVAL
+            HOME
+          </Link>
+          <Link href="/shop" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            SHOP ALL
+          </Link>
+          <Link href="/lookbook" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            LOOKBOOK
           </Link>
           <a href="/#new-collection" className="text-slate-600 hover:text-[#0F2F2A] transition">
             MOST PICK
@@ -179,43 +280,23 @@ export default function Navbar({
             <span>SALE</span>
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
           </a>
-          <button 
-            onClick={() => {
-              if (onSelectCategory) onSelectCategory("apparel");
-              if (onSelectGender) onSelectGender("woman");
-            }}
-            className={`hover:text-[#0F2F2A] transition ${selectedCategory === "apparel" && genderFilter === "woman" ? "text-[#0F2F2A] font-bold" : "text-slate-600"}`}
-          >
-            WOMEN
-          </button>
-          <button 
-            onClick={() => {
-              if (onSelectCategory) onSelectCategory("apparel");
-              if (onSelectGender) onSelectGender("men");
-            }}
-            className={`hover:text-[#0F2F2A] transition ${selectedCategory === "apparel" && genderFilter === "men" ? "text-[#0F2F2A] font-bold" : "text-slate-600"}`}
-          >
-            MEN
-          </button>
-          <button 
-            onClick={() => {
-              if (onSelectCategory) onSelectCategory("footwear");
-            }}
-            className={`hover:text-[#0F2F2A] transition ${selectedCategory === "footwear" ? "text-[#0F2F2A] font-bold" : "text-slate-600"}`}
-          >
-            SNEAKERS
-          </button>
-          <Link href="/stores/apex-gadgets-lab" className="text-slate-600 hover:text-[#0F2F2A] transition">
-            STORE LOCATION
+          <Link href="/stores" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            VERIFIED STORES
+          </Link>
+          <Link href="/inspection-guarantee" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            INSPECTION
+          </Link>
+          <Link href="/returns" className="text-slate-600 hover:text-[#0F2F2A] transition">
+            RETURNS
           </Link>
           <Link href="/about" className="text-slate-600 hover:text-[#0F2F2A] transition">
-            ABOUT US
+            ABOUT
           </Link>
           <Link href="/tracking" className="text-slate-600 hover:text-[#0F2F2A] transition">
-            TRACK ORDER
+            TRACK
           </Link>
           <Link href="/contact" className="text-slate-600 hover:text-[#0F2F2A] transition">
-            CONTACT US
+            CONTACT
           </Link>
         </div>
       </div>
@@ -223,25 +304,26 @@ export default function Navbar({
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3 animate-fade-in text-xs font-semibold uppercase tracking-wider">
-          <div className="pb-3 border-b border-slate-100">
+          <form onSubmit={handleSearchSubmit} className="pb-3 border-b border-slate-100">
             <input
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword && setSearchKeyword(e.target.value)}
-              placeholder="Search product, style, category..."
-              className="w-full bg-[#F4F5F7] border border-slate-200 rounded-lg px-4 py-2 text-xs"
+              placeholder="Search product, style, category... (Press Enter)"
+              className="w-full bg-[#F4F5F7] border border-slate-200 rounded-lg px-4 py-2 text-xs text-[#0F2F2A] focus:outline-none focus:border-[#0F2F2A]"
             />
-          </div>
+          </form>
           <div className="grid grid-cols-2 gap-2">
             <Link href="/" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Home</Link>
-            <a href="/#new-collection" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Most Pick</a>
-            <a href="/#promo-sale" className="p-2 hover:bg-slate-50 rounded text-rose-600 font-bold">Sale 50% Off</a>
+            <Link href="/shop" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A] font-bold">Shop All</Link>
+            <Link href="/lookbook" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Lookbook</Link>
+            <Link href="/stores" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Verified Stores</Link>
+            <Link href="/inspection-guarantee" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Inspection</Link>
+            <Link href="/returns" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Returns & Exchange</Link>
             <Link href="/about" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">About Us</Link>
             <Link href="/tracking" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Track Order</Link>
-            <Link href="/faq" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Help & FAQ</Link>
-            <Link href="/contact" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Contact Us</Link>
-            <Link href="/login" className="p-2 hover:bg-slate-50 rounded text-[#2F6F4E]">Sign In / Register</Link>
-            <Link href="/seller" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Merchant Hub</Link>
+            <Link href="/contact" className="p-2 hover:bg-slate-50 rounded text-[#0F2F2A]">Contact Concierge</Link>
+            <Link href="/seller" className="p-2 hover:bg-slate-50 rounded text-[#2F6F4E] font-bold">Merchant Hub</Link>
           </div>
         </div>
       )}

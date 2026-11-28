@@ -40,11 +40,6 @@ export default function AboutPage() {
 
           {/* Hero Content */}
           <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 relative z-10 w-full py-16 sm:py-24 space-y-6">
-            <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-xs text-[11px] font-bold uppercase tracking-widest text-emerald-400">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Our Philosophy & Heritage</span>
-            </div>
-
             <h1 className="text-3xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-white uppercase leading-[1.05] font-serif sm:font-sans max-w-4xl">
               Rooted in Craft.<br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-emerald-300">
