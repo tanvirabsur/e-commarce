@@ -53,6 +53,15 @@ export default function LighterProvider({
   const [toast, setToast] = useState<string | null>(null);
   const [giftNote, setGiftNote] = useState("");
 
+  // Toggle /lighter scrollbar theme (overrides global Elyqor green scrollbar)
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add("ember-scrollbar");
+    return () => {
+      html.classList.remove("ember-scrollbar");
+    };
+  }, []);
+
   // Load persisted bag from localStorage
   useEffect(() => {
     try {

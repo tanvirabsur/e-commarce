@@ -177,10 +177,51 @@
   box-shadow: 0 28px 50px -24px rgba(22, 18, 20, 0.22);
 }
 
+/* Custom Scrollbar for /lighter (Overrides Elyqor green scrollbar) */
+html.ember-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #a4004f #f5f1f3;
+}
+
+html.ember-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+html.ember-scrollbar::-webkit-scrollbar-track {
+  background: #f5f1f3;
+}
+
+html.ember-scrollbar::-webkit-scrollbar-thumb {
+  background: #a4004f;
+  border-radius: 9999px;
+}
+
+html.ember-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #7e003d;
+}
+
+/* Smooth Announcement Ticker Marquee (Mobile) */
+@keyframes ember-announce-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ember-announce-track {
+  width: max-content;
+  animation: ember-announce-scroll 20s linear infinite;
+  will-change: transform;
+}
+
 /* Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .ember-hero-drift,
   .ember-marquee-track,
+  .ember-announce-track,
   .ember-mask-line,
   .ember-fade-up,
   .ember-scroll-line {

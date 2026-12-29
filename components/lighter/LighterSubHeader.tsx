@@ -29,11 +29,21 @@ export default function LighterSubHeader() {
 
       {config.announcementEnabled && config.announcementText && (
         <div
-          className="relative z-40 w-full py-2.5 px-4 text-center text-[10px] sm:text-[11px] tracking-[0.16em] uppercase font-semibold"
+          className="relative z-40 w-full py-2.5 overflow-hidden text-[10px] sm:text-[11px] tracking-[0.16em] uppercase font-semibold"
           style={{ backgroundColor: "#111011", color: "#F6F2F4" }}
         >
-          <span className="mr-2 text-[#FF7AB5]">◆</span>
-          {config.announcementText}
+          <div className="flex md:hidden ember-announce-track">
+            {[0, 1].map((dup) => (
+              <span key={dup} className="flex items-center whitespace-nowrap pr-10">
+                <span className="mr-2.5 text-[#FF7AB5]">◆</span>
+                {config.announcementText}
+              </span>
+            ))}
+          </div>
+          <div className="hidden md:block px-4 text-center">
+            <span className="mr-2 text-[#FF7AB5]">◆</span>
+            {config.announcementText}
+          </div>
         </div>
       )}
 

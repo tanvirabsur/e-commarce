@@ -215,16 +215,31 @@ export default function LighterStorefront({ initialData }: { initialData: Initia
     >
       <ScrollProgressBar color={accent} />
 
-      {/* 1. Announcement Bar */}
+      {/* 1. Announcement Bar (Smooth single-line marquee on mobile, centered on desktop) */}
       {config.announcementEnabled && config.announcementText && (
         <div
-          className="relative z-40 w-full py-2.5 px-4 text-center text-[10px] sm:text-[11px] tracking-[0.16em] uppercase font-semibold"
+          className="relative z-40 w-full py-2.5 overflow-hidden text-[10px] sm:text-[11px] tracking-[0.16em] uppercase font-semibold"
           style={{ backgroundColor: "#111011", color: "#F6F2F4" }}
         >
-          <span style={{ color: heroHighlight }} className="mr-2">
-            ◆
-          </span>
-          {config.announcementText}
+          {/* Mobile Marquee */}
+          <div className="flex md:hidden ember-announce-track">
+            {[0, 1].map((dup) => (
+              <span key={dup} className="flex items-center whitespace-nowrap pr-10">
+                <span style={{ color: heroHighlight }} className="mr-2.5">
+                  ◆
+                </span>
+                {config.announcementText}
+              </span>
+            ))}
+          </div>
+
+          {/* Desktop Centered */}
+          <div className="hidden md:block px-4 text-center">
+            <span style={{ color: heroHighlight }} className="mr-2">
+              ◆
+            </span>
+            {config.announcementText}
+          </div>
         </div>
       )}
 
