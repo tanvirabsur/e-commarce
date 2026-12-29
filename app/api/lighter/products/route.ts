@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/admin-auth";
 import { readLighterDB, slugify, writeLighterDB } from "@/lib/lighter-store";
 import type { LighterProduct } from "@/lib/lighter-types";
 
 export async function POST(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await request.json();
     if (!body?.name || typeof body.price !== "number" || body.price <= 0) {

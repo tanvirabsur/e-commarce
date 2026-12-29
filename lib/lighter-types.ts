@@ -107,6 +107,9 @@ export interface LighterProduct {
 
 export interface LighterOrderItem {
   productId: string;
+  slug?: string;
+  productUrl?: string;
+  finish?: string;
   name: string;
   brand: string;
   sku: string;
@@ -136,6 +139,11 @@ export interface LighterOrder {
   courierProvider?: string;
   trackingNumber?: string;
   notes?: string;
+  adminNote?: string;
+  telegramSent?: boolean;
+  telegramError?: string;
+  sheetsSynced?: boolean;
+  sheetsError?: string;
   createdAt: string;
   updatedAt: string;
 }

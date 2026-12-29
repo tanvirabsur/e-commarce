@@ -113,22 +113,9 @@ export default function LighterTrackPage() {
             </button>
           </form>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#7A7175]">
-            <span className="font-semibold uppercase tracking-[0.16em]">Sample orders:</span>
-            {["EMB-2026-1001", "EMB-2026-1002"].map((demo) => (
-              <button
-                key={demo}
-                type="button"
-                onClick={() => {
-                  setQuery(demo);
-                  lookup(demo);
-                }}
-                className="px-3 py-1 border border-[#DFD7DA] bg-[#FAF9F7] hover:border-[#A4004F] hover:text-[#A4004F] font-mono font-semibold transition"
-              >
-                {demo}
-              </button>
-            ))}
-          </div>
+          <p className="text-[11px] text-[#7A7175]">
+            Your order reference (<span className="font-mono font-semibold text-[#111011]">EMB-2026-XXXX</span>) is sent at checkout confirmation.
+          </p>
 
           {error && (
             <div className="p-4 border border-red-200 bg-red-50 text-red-700 text-xs flex items-center gap-2.5">

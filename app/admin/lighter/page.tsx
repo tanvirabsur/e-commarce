@@ -23,6 +23,13 @@ import {
   Palette,
   Truck,
   Tag,
+  Download,
+  Phone,
+  Send,
+  FileSpreadsheet,
+  Printer,
+  MessageCircle,
+  Search,
 } from "lucide-react";
 import { LIGHTER_CATEGORIES, LIGHTER_IMAGE_PRESETS } from "@/lib/lighter-defaults";
 import type {
@@ -106,6 +113,7 @@ export default function AdminLighterPage() {
 
   // Orders filter
   const [orderFilter, setOrderFilter] = useState<string>("all");
+  const [orderSearch, setOrderSearch] = useState("");
 
   // New review form
   const [reviewForm, setReviewForm] = useState({
@@ -269,7 +277,12 @@ export default function AdminLighterPage() {
 
   const updateOrder = async (
     orderId: string,
-    patch: { status?: LighterOrderStatus; courierProvider?: string; trackingNumber?: string }
+    patch: {
+      status?: LighterOrderStatus;
+      courierProvider?: string;
+      trackingNumber?: string;
+      adminNote?: string;
+    }
   ) => {
     const res = await fetch(`/api/lighter/orders/${orderId}`, {
       method: "PATCH",
@@ -282,6 +295,94 @@ export default function AdminLighterPage() {
     } else {
       fail("Could not update order.");
     }
+  };
+
+  const syncOrder = async (orderId: string, target: "telegram" | "sheets" | "both") => {
+    const res = await fetch(`/api/lighter/orders/${orderId}/sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target }),
+    });
+    const data = await res.json();
+    await loadData();
+    if (!res.ok || !data.success) {
+      fail(data.error || "Sync failed.");
+      return;
+    }
+    if (target === "telegram") {
+      data.result?.telegram?.sent
+        ? notify("Order alert sent to Telegram.")
+        : fail(data.result?.telegram?.error || "Telegram failed.");
+    } else if (target === "sheets") {
+      data.result?.sheets?.synced
+        ? notify("Order row synced to Google Sheets.")
+        : fail(data.result?.sheets?.error || "Sheets sync failed.");
+    }
+  };
+
+  const deleteOrder = async (order: LighterOrder) => {
+    if (!window.confirm(`Delete order ${order.orderNumber} permanently?`)) return;
+    const res = await fetch(`/api/lighter/orders/${order.id}`, { method: "DELETE" });
+    if (res.ok) {
+      await loadData();
+      notify(`Order ${order.orderNumber} deleted.`);
+    } else {
+      fail("Could not delete order.");
+    }
+  };
+
+  const exportOrdersCsv = () => {
+    const headers = [
+      "Order #",
+      "Date",
+      "Status",
+      "Customer",
+      "Phone",
+      "District",
+      "Address",
+      "Payment",
+      "TrxID",
+      "Items",
+      "Product URLs",
+      "Subtotal",
+      "Discount",
+      "Shipping",
+      "Total",
+      "Courier",
+      "Tracking",
+      "Customer Note",
+      "Admin Note",
+    ];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = orders.map((o) => [
+      o.orderNumber,
+      new Date(o.createdAt).toLocaleString(),
+      o.status,
+      o.customerName,
+      o.customerPhone,
+      o.district,
+      o.deliveryAddress,
+      o.paymentMethod.toUpperCase(),
+      o.bkashTrxId || "",
+      o.items.map((i) => `${i.quantity}x ${i.name}`).join(" | "),
+      o.items.map((i) => i.productUrl || `/lighter/products/${i.slug || ""}`).join(" | "),
+      o.subtotal,
+      o.bundleDiscount + o.bkashDiscount,
+      o.shippingCharge,
+      o.total,
+      o.courierProvider || "",
+      o.trackingNumber || "",
+      o.notes || "",
+      o.adminNote || "",
+    ]);
+    const csv = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ember-lighter-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const addReview = async (e: React.FormEvent) => {
@@ -337,7 +438,18 @@ export default function AdminLighterPage() {
     return catOk && qOk;
   });
 
-  const filteredOrders = orders.filter((o) => orderFilter === "all" || o.status === orderFilter);
+  const filteredOrders = orders.filter((o) => {
+    const stOk = orderFilter === "all" || o.status === orderFilter;
+    const q = orderSearch.trim().toLowerCase();
+    const qOk =
+      !q ||
+      o.orderNumber.toLowerCase().includes(q) ||
+      o.customerName.toLowerCase().includes(q) ||
+      o.customerPhone.toLowerCase().includes(q) ||
+      (o.trackingNumber || "").toLowerCase().includes(q) ||
+      o.items.some((i) => i.name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q));
+    return stOk && qOk;
+  });
 
   return (
     <div className="space-y-5">
@@ -1026,31 +1138,68 @@ export default function AdminLighterPage() {
       {/* TAB 4: ORDERS */}
       {tab === "orders" && (
         <div className="bg-white border border-[#E6EFE2] rounded-md p-5 shadow-xs space-y-4">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-[#E6EFE2]">
-            {["all", ...ORDER_STATUSES].map((st) => (
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#E6EFE2]">
+            <div className="flex items-center gap-1.5 overflow-x-auto">
+              {["all", ...ORDER_STATUSES].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setOrderFilter(st)}
+                  className={`px-3 py-1.5 rounded-md text-[11px] font-semibold capitalize whitespace-nowrap border transition ${
+                    orderFilter === st
+                      ? "bg-[#2F6F4E] text-white border-[#2F6F4E]"
+                      : "bg-[#FAFCF9] text-slate-600 border-[#E6EFE2] hover:bg-white"
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="Order #, phone, name, item..."
+                  className="bg-[#FAFCF9] border border-[#E6EFE2] rounded-lg pl-8 pr-3 py-1.5 text-xs w-56 focus:outline-none focus:border-[#2F6F4E]"
+                />
+              </div>
               <button
-                key={st}
                 type="button"
-                onClick={() => setOrderFilter(st)}
-                className={`px-3 py-1.5 rounded-md text-[11px] font-semibold capitalize whitespace-nowrap border transition ${
-                  orderFilter === st
-                    ? "bg-[#2F6F4E] text-white border-[#2F6F4E]"
-                    : "bg-[#FAFCF9] text-slate-600 border-[#E6EFE2] hover:bg-white"
-                }`}
+                onClick={exportOrdersCsv}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F2F2A] hover:bg-[#2F6F4E] text-white text-xs font-bold transition"
               >
-                {st}
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
               </button>
-            ))}
+              <Link
+                href="/admin/security"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E6EFE2] bg-[#FAFCF9] hover:bg-white text-xs font-semibold text-[#2F6F4E]"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Telegram & Sheets</span>
+              </Link>
+            </div>
           </div>
 
           {filteredOrders.length === 0 ? (
             <p className="py-10 text-center text-xs text-slate-400">
-              No orders in this status bucket.
+              No orders match your filter.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
               {filteredOrders.map((order) => (
-                <OrderRowCard key={order.id} order={order} onUpdate={updateOrder} />
+                <OrderRowCard
+                  key={order.id}
+                  order={order}
+                  products={products}
+                  onUpdate={updateOrder}
+                  onSync={syncOrder}
+                  onDelete={deleteOrder}
+                />
               ))}
             </div>
           )}
@@ -1634,95 +1783,286 @@ export default function AdminLighterPage() {
 
 function OrderRowCard({
   order,
+  products,
   onUpdate,
+  onSync,
+  onDelete,
 }: {
   order: LighterOrder;
+  products: LighterProduct[];
   onUpdate: (
     orderId: string,
-    patch: { status?: LighterOrderStatus; courierProvider?: string; trackingNumber?: string }
+    patch: {
+      status?: LighterOrderStatus;
+      courierProvider?: string;
+      trackingNumber?: string;
+      adminNote?: string;
+    }
   ) => Promise<void>;
+  onSync: (orderId: string, target: "telegram" | "sheets" | "both") => Promise<void>;
+  onDelete: (order: LighterOrder) => Promise<void>;
 }) {
   const [status, setStatus] = useState<LighterOrderStatus>(order.status);
   const [courier, setCourier] = useState(order.courierProvider || "Steadfast");
   const [tracking, setTracking] = useState(order.trackingNumber || "");
+  const [adminNote, setAdminNote] = useState(order.adminNote || "");
+
+  const cleanPhone = order.customerPhone.replace(/\D/g, "");
+  const waPhone = cleanPhone.startsWith("880")
+    ? cleanPhone
+    : cleanPhone.startsWith("0")
+      ? `88${cleanPhone}`
+      : `880${cleanPhone}`;
+
+  const printSlip = () => {
+    const win = window.open("", "_blank", "width=760,height=640");
+    if (!win) return;
+    const rows = order.items
+      .map(
+        (i) =>
+          `<tr><td style="padding:8px;border-bottom:1px solid #ddd">${i.name} (${i.sku})</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:center">${i.quantity}</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${(i.price * i.quantity).toLocaleString()} Tk</td></tr>`
+      )
+      .join("");
+    win.document.write(`
+      <html><head><title>Invoice ${order.orderNumber}</title></head>
+      <body style="font-family:Arial,sans-serif;padding:28px;color:#111">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:12px">
+          <div><h2 style="margin:0">EMBER by Elyqor</h2><small>Packing Slip & COD Invoice</small></div>
+          <div style="text-align:right"><strong>${order.orderNumber}</strong><br/><small>${new Date(order.createdAt).toLocaleString()}</small></div>
+        </div>
+        <p style="margin-top:16px"><strong>Customer:</strong> ${order.customerName} (${order.customerPhone})<br/>
+        <strong>Address:</strong> ${order.deliveryAddress}, ${order.district}<br/>
+        <strong>Payment:</strong> ${order.paymentMethod.toUpperCase()} ${order.bkashTrxId ? `(${order.bkashTrxId})` : ""}</p>
+        <table style="width:100%;border-collapse:collapse;margin-top:16px">
+          <thead><tr style="background:#f5f5f5"><th style="padding:8px;text-align:left">Product</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Amount</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="text-align:right;margin-top:16px;font-size:14px">
+          Subtotal: ${order.subtotal.toLocaleString()} Tk<br/>
+          Discounts: -${(order.bundleDiscount + order.bkashDiscount).toLocaleString()} Tk<br/>
+          Shipping: ${order.shippingCharge} Tk<br/>
+          <strong style="font-size:18px">Total Payable: ${order.total.toLocaleString()} Tk</strong>
+        </div>
+        ${order.notes ? `<p style="margin-top:16px;padding:10px;background:#f8f8f8;border-left:3px solid #111"><strong>Gift/Customer Note:</strong> ${order.notes}</p>` : ""}
+        <script>window.print();</script>
+      </body></html>
+    `);
+    win.document.close();
+  };
 
   return (
-    <div className="border border-[#E6EFE2] bg-[#FAFCF9] rounded-md p-4 space-y-3 text-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#E6EFE2]">
+    <div className="border border-[#E6EFE2] bg-[#FAFCF9] rounded-md p-4 space-y-3.5 text-xs">
+      {/* Top Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#E6EFE2]">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-mono font-bold text-[#0F2F2A]">{order.orderNumber}</span>
-          <span
-            className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${STATUS_BADGE[order.status]}`}
-          >
+          <span className="font-mono font-bold text-[#0F2F2A] text-sm">{order.orderNumber}</span>
+          <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${STATUS_BADGE[order.status]}`}>
             {order.status}
           </span>
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-slate-500 font-medium">
+            · {new Date(order.createdAt).toLocaleString()}
+          </span>
+          <span className="text-[11px] text-slate-600 font-semibold">
             · {order.paymentMethod.toUpperCase()}
             {order.bkashTrxId ? ` (${order.bkashTrxId})` : ""}
           </span>
         </div>
-        <span className="text-sm font-black tabular-nums text-[#2F6F4E]">
-          ৳{order.total.toLocaleString()}
-        </span>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => onSync(order.id, "telegram")}
+            title={order.telegramError || "Send/retry Telegram alert"}
+            className={`px-2 py-0.5 rounded border text-[10px] font-bold flex items-center gap-1 ${
+              order.telegramSent
+                ? "bg-[#F1F7ED] text-[#2F6F4E] border-[#2F6F4E]/25"
+                : "bg-white text-slate-500 border-[#E6EFE2] hover:border-[#2F6F4E]"
+            }`}
+          >
+            <Send className="w-2.5 h-2.5" />
+            <span>{order.telegramSent ? "TG Sent" : "Send TG"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSync(order.id, "sheets")}
+            title={order.sheetsError || "Sync/retry Google Sheets row"}
+            className={`px-2 py-0.5 rounded border text-[10px] font-bold flex items-center gap-1 ${
+              order.sheetsSynced
+                ? "bg-[#F1F7ED] text-[#2F6F4E] border-[#2F6F4E]/25"
+                : "bg-white text-slate-500 border-[#E6EFE2] hover:border-[#2F6F4E]"
+            }`}
+          >
+            <FileSpreadsheet className="w-2.5 h-2.5" />
+            <span>{order.sheetsSynced ? "Sheet Synced" : "Sync Sheet"}</span>
+          </button>
+
+          <span className="text-sm font-black tabular-nums text-[#2F6F4E] ml-1">
+            {order.total.toLocaleString()} Tk
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-        <div className="md:col-span-5 space-y-1">
-          <p className="font-bold text-[#0F2F2A]">
-            {order.customerName} · <span className="font-mono">{order.customerPhone}</span>
+      {/* Main Content: Customer + Rich Product Cards with Image & Direct Links */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Customer Details */}
+        <div className="lg:col-span-4 space-y-2">
+          <p className="font-bold text-[#0F2F2A] text-sm">{order.customerName}</p>
+          <p className="font-mono text-slate-700">{order.customerPhone}</p>
+          <p className="text-slate-600 leading-relaxed">
+            {order.deliveryAddress}
+            <span className="block text-[11px] text-slate-400">
+              District: {order.district} · Zone: {order.shippingZone}
+            </span>
           </p>
-          <p className="text-slate-600">{order.deliveryAddress}</p>
-          <p className="text-[11px] text-slate-400">
-            District: {order.district} · Ship: ৳{order.shippingCharge} · Discount: ৳
-            {order.bundleDiscount + order.bkashDiscount}
+          <p className="text-[11px] text-slate-500">
+            Subtotal: {order.subtotal.toLocaleString()} · Disc: -{order.bundleDiscount + order.bkashDiscount} · Ship: {order.shippingCharge} Tk
           </p>
-        </div>
-
-        <div className="md:col-span-3 space-y-1">
-          {order.items.map((item, idx) => (
-            <p key={idx} className="text-[11px] text-slate-700 truncate">
-              {item.quantity}× {item.name}
+          {order.notes && (
+            <p className="p-2 rounded bg-amber-50 border border-amber-200 text-[11px] text-amber-800">
+              <strong>Gift/Note:</strong> {order.notes}
             </p>
-          ))}
+          )}
+          <div className="flex items-center gap-1.5 pt-1 flex-wrap">
+            <a
+              href={`tel:${order.customerPhone}`}
+              className="px-2.5 py-1 rounded border border-[#E6EFE2] bg-white hover:bg-[#F1F7ED] text-[10px] font-bold text-[#0F2F2A] inline-flex items-center gap-1"
+            >
+              <Phone className="w-3 h-3 text-[#2F6F4E]" /> Call
+            </a>
+            <a
+              href={`https://wa.me/${waPhone}?text=${encodeURIComponent(`Assalamu Alaikum ${order.customerName}, confirming your EMBER order ${order.orderNumber} (${order.total} Tk).`)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="px-2.5 py-1 rounded border border-[#2F6F4E]/30 bg-[#F1F7ED] hover:bg-[#2F6F4E] hover:text-white text-[10px] font-bold text-[#2F6F4E] inline-flex items-center gap-1 transition"
+            >
+              <MessageCircle className="w-3 h-3" /> WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={printSlip}
+              className="px-2.5 py-1 rounded border border-[#E6EFE2] bg-white hover:bg-slate-50 text-[10px] font-bold text-slate-600 inline-flex items-center gap-1"
+            >
+              <Printer className="w-3 h-3" /> Invoice
+            </button>
+          </div>
         </div>
 
-        <div className="md:col-span-4 flex flex-wrap sm:flex-nowrap items-center gap-2 justify-end">
-          <select
-            value={status}
-            onChange={(e) => setStatus(e.target.value as LighterOrderStatus)}
-            className="bg-white border border-[#E6EFE2] rounded px-2 py-1.5 text-[11px]"
-          >
-            {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <select
-            value={courier}
-            onChange={(e) => setCourier(e.target.value)}
-            className="bg-white border border-[#E6EFE2] rounded px-2 py-1.5 text-[11px]"
-          >
-            <option value="Steadfast">Steadfast</option>
-            <option value="Pathao">Pathao</option>
-            <option value="RedX">RedX</option>
-          </select>
+        {/* Ordered Items with Thumbnail Photos & Direct Clickable Links */}
+        <div className="lg:col-span-5 space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Ordered Products ({order.itemCount})
+          </p>
+          <div className="space-y-2">
+            {order.items.map((item, idx) => {
+              const matched = products.find((p) => p.id === item.productId);
+              const slug = item.slug || matched?.slug;
+              const href = slug ? `/lighter/products/${slug}` : item.productUrl || "/lighter";
+              const imgUrl = item.imageUrl || matched?.imageUrl || "/lighter/prod-zodiac-brass.jpg";
+              return (
+                <div
+                  key={idx}
+                  className="flex items-center gap-3 p-2 bg-white border border-[#E6EFE2] rounded-md"
+                >
+                  <a href={href} target="_blank" rel="noreferrer" className="shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imgUrl}
+                      alt={item.name}
+                      className="w-12 h-14 object-cover rounded border border-[#E6EFE2] bg-[#121011]"
+                    />
+                  </a>
+                  <div className="flex-1 min-w-0">
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-[#0F2F2A] hover:text-[#2F6F4E] line-clamp-1 inline-flex items-center gap-1"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0 text-[#2F6F4E]" />
+                    </a>
+                    <p className="text-[10px] text-slate-500 font-mono">
+                      SKU: {item.sku} · Qty: <strong>{item.quantity}</strong> × {item.price.toLocaleString()} Tk
+                    </p>
+                    <p className="text-[10px] text-slate-400 truncate">
+                      {item.finish || matched?.finish || item.brand}
+                    </p>
+                  </div>
+                  <span className="font-bold tabular-nums text-[#0F2F2A] shrink-0">
+                    {(item.price * item.quantity).toLocaleString()} Tk
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Fulfillment Controls */}
+        <div className="lg:col-span-3 space-y-2">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Fulfillment & Note
+          </p>
+          <div className="grid grid-cols-2 gap-1.5">
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as LighterOrderStatus)}
+              className="bg-white border border-[#E6EFE2] rounded px-2 py-1.5 text-[11px]"
+            >
+              {ORDER_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select
+              value={courier}
+              onChange={(e) => setCourier(e.target.value)}
+              className="bg-white border border-[#E6EFE2] rounded px-2 py-1.5 text-[11px]"
+            >
+              <option value="Steadfast">Steadfast</option>
+              <option value="Pathao">Pathao</option>
+              <option value="RedX">RedX</option>
+            </select>
+          </div>
           <input
             type="text"
             value={tracking}
             onChange={(e) => setTracking(e.target.value)}
-            placeholder="Tracking ID"
-            className="bg-white border border-[#E6EFE2] rounded px-2 py-1.5 text-[11px] font-mono w-28"
+            placeholder="Courier Tracking ID"
+            className="w-full bg-white border border-[#E6EFE2] rounded px-2.5 py-1.5 text-[11px] font-mono"
           />
-          <button
-            type="button"
-            onClick={() =>
-              onUpdate(order.id, { status, courierProvider: courier, trackingNumber: tracking })
-            }
-            className="px-3 py-1.5 rounded bg-[#2F6F4E] hover:bg-[#0F2F2A] text-white font-bold text-[11px]"
-          >
-            Save
-          </button>
+          <input
+            type="text"
+            value={adminNote}
+            onChange={(e) => setAdminNote(e.target.value)}
+            placeholder="Internal admin note..."
+            className="w-full bg-white border border-[#E6EFE2] rounded px-2.5 py-1.5 text-[11px]"
+          />
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() =>
+                onUpdate(order.id, {
+                  status,
+                  courierProvider: courier,
+                  trackingNumber: tracking,
+                  adminNote,
+                })
+              }
+              className="flex-1 px-3 py-1.5 rounded bg-[#2F6F4E] hover:bg-[#0F2F2A] text-white font-bold text-[11px]"
+            >
+              Save Order
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(order)}
+              className="p-1.5 rounded border border-red-200 text-red-500 hover:bg-red-50"
+              title="Delete Order"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

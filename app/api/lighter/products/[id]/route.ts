@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/admin-auth";
 import { readLighterDB, writeLighterDB } from "@/lib/lighter-store";
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const { id } = await context.params;
     const body = await request.json();
@@ -50,9 +56,14 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const session = await getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   const { id } = await context.params;
   const db = await readLighterDB();
   const initialLen = db.products.length;

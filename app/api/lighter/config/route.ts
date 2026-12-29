@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/admin-auth";
 import { readLighterDB, writeLighterDB } from "@/lib/lighter-store";
 import type { LighterStoreConfig } from "@/lib/lighter-types";
 
@@ -15,6 +16,11 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = (await request.json()) as Partial<LighterStoreConfig>;
     const db = await readLighterDB();

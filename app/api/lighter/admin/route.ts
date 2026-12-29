@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
+import { getSessionFromRequest } from "@/lib/admin-auth";
 import { readLighterDB } from "@/lib/lighter-store";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const session = await getSessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
+  }
+
   const db = await readLighterDB();
   const totalRevenue = db.orders
     .filter((o) => o.status !== "cancelled")

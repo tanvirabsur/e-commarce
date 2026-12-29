@@ -103,7 +103,7 @@
       "weight": "42 g",
       "price": 1450,
       "compareAtPrice": 1850,
-      "stock": 23,
+      "stock": 24,
       "sku": "EMB-ZR-SLIM6",
       "badge": "Limited",
       "description": "Engineered for tailored pockets without bulk. At just 6mm thin, the satin-brushed champagne brass chassis hides a sealed oil reservoir that slows evaporation between refills.",
@@ -122,7 +122,7 @@
       "rating": 4.9,
       "reviewCount": 38,
       "createdAt": "2026-11-14T10:00:00.000Z",
-      "updatedAt": "2026-12-29T18:59:39.181Z"
+      "updatedAt": "2026-12-21T10:00:00.000Z"
     },
     {
       "id": "ltr_03",
@@ -327,39 +327,6 @@
     }
   ],
   "orders": [
-    {
-      "id": "ord_ltr_my92lr1p",
-      "orderNumber": "EMB-2026-1003",
-      "customerName": "tac9ubc",
-      "customerPhone": "0153835336",
-      "district": "Dhaka",
-      "shippingZone": "dhaka_sub",
-      "deliveryAddress": "qexafefa",
-      "paymentMethod": "cod",
-      "items": [
-        {
-          "productId": "ltr_02",
-          "name": "ZORRO Fortune Ultra-Slim 6mm Brass Core",
-          "brand": "ZORRO",
-          "sku": "EMB-ZR-SLIM6",
-          "imageUrl": "/lighter/prod-ultraslim-gold.jpg",
-          "price": 1450,
-          "quantity": 1
-        }
-      ],
-      "itemCount": 1,
-      "subtotal": 1450,
-      "bundleDiscount": 0,
-      "bkashDiscount": 0,
-      "shippingCharge": 100,
-      "total": 1550,
-      "status": "pending",
-      "notes": "adadew",
-      "createdAt": "2026-12-29T18:59:39.181Z",
-      "updatedAt": "2026-12-29T19:00:18.488Z",
-      "courierProvider": "Steadfast",
-      "trackingNumber": ""
-    },
     {
       "id": "ord_ltr_1001",
       "orderNumber": "EMB-2026-1001",

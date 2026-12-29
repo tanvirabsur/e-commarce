@@ -1,4 +1,11 @@
 import { NextResponse } from "next/server";
+import { getEffectiveIntegrations } from "@/lib/admin-auth";
+import {
+  appendOrderToGoogleSheet,
+  formatOrderTelegramMessage,
+  resolveSiteOrigin,
+  sendTelegramMessage,
+} from "@/lib/integrations";
 import { calculateLighterTotals } from "@/lib/lighter-defaults";
 import { readLighterDB, writeLighterDB } from "@/lib/lighter-store";
 import type { LighterOrder, LighterOrderItem, LighterShippingZone } from "@/lib/lighter-types";
@@ -26,6 +33,10 @@ export async function POST(request: Request) {
     }
 
     const db = await readLighterDB();
+    const integrations = await getEffectiveIntegrations();
+    const reqOrigin = new URL(request.url).origin;
+    const siteOrigin = resolveSiteOrigin(reqOrigin, integrations.siteUrl);
+
     const resolvedItems: LighterOrderItem[] = [];
 
     for (const reqItem of items) {
@@ -45,6 +56,9 @@ export async function POST(request: Request) {
       }
       resolvedItems.push({
         productId: product.id,
+        slug: product.slug,
+        productUrl: `${siteOrigin}/lighter/products/${product.slug}`,
+        finish: product.finish,
         name: product.name,
         brand: product.brand,
         sku: product.sku,
@@ -96,14 +110,44 @@ export async function POST(request: Request) {
       total: totals.total,
       status: "pending",
       notes: notes ? String(notes).trim() : undefined,
+      telegramSent: false,
+      sheetsSynced: false,
       createdAt: now,
       updatedAt: now,
     };
 
+    // Save order first so customer checkout never loses data
     db.orders.unshift(order);
     await writeLighterDB(db);
 
-    return NextResponse.json({ success: true, order }, { status: 201 });
+    // Fire Telegram alert & Google Sheets auto-sync in parallel (non-fatal on failure)
+    const [tgRes, sheetRes] = await Promise.all([
+      sendTelegramMessage(formatOrderTelegramMessage(order, siteOrigin)),
+      appendOrderToGoogleSheet(order, siteOrigin),
+    ]);
+
+    const latestDb = await readLighterDB();
+    const saved = latestDb.orders.find((o) => o.id === order.id);
+    if (saved) {
+      saved.telegramSent = tgRes.sent;
+      saved.telegramError = tgRes.sent ? undefined : tgRes.error;
+      saved.sheetsSynced = sheetRes.synced;
+      saved.sheetsError = sheetRes.synced ? undefined : sheetRes.error;
+      saved.updatedAt = new Date().toISOString();
+      await writeLighterDB(latestDb);
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        order: saved || order,
+        integrations: {
+          telegramSent: tgRes.sent,
+          sheetsSynced: sheetRes.synced,
+        },
+      },
+      { status: 201 }
+    );
   } catch (err) {
     return NextResponse.json(
       { success: false, error: err instanceof Error ? err.message : "Failed to place order" },
