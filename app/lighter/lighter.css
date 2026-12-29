@@ -1,0 +1,194 @@
+/* EMBER by Elyqor — Luxury Editorial Motion System */
+
+.ember-ease {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Masked Headline Slide-Up Entrance */
+@keyframes ember-mask-up {
+  0% {
+    transform: translateY(112%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0%);
+    opacity: 1;
+  }
+}
+
+.ember-mask-line {
+  display: inline-block;
+  animation: ember-mask-up 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes ember-fade-up {
+  0% {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.ember-fade-up {
+  animation: ember-fade-up 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle Ken Burns Slow Camera Drift on Hero Photography */
+@keyframes ember-ken-burns {
+  0% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.2%, -0.6%, 0);
+  }
+  100% {
+    transform: scale(1.0) translate3d(0, 0, 0);
+  }
+}
+
+.ember-hero-drift {
+  animation: ember-ken-burns 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Seamless Kinetic Marquee */
+@keyframes ember-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.ember-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ember-marquee 30s linear infinite;
+  will-change: transform;
+}
+
+.ember-marquee-wrap:hover .ember-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Specular Light Sweep on Luxury CTA Buttons */
+.ember-btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ember-btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.ember-btn-sheen:hover::after {
+  transform: translateX(120%) skewX(-20deg);
+}
+
+/* Editorial Animated Underline */
+.ember-link-underline {
+  position: relative;
+}
+
+.ember-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 100%;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ember-link-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Scroll Cue Pulse Line */
+@keyframes ember-scroll-drop {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0.4;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+  51% {
+    transform-origin: bottom;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0.2;
+  }
+}
+
+.ember-scroll-line {
+  animation: ember-scroll-drop 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* Scroll Reveal Utility */
+.ember-reveal {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition:
+    opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.ember-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Luxury Card Elevation */
+.ember-product-card {
+  transition:
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.4s ease;
+}
+
+.ember-product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 50px -24px rgba(22, 18, 20, 0.22);
+}
+
+/* Respect Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .ember-hero-drift,
+  .ember-marquee-track,
+  .ember-mask-line,
+  .ember-fade-up,
+  .ember-scroll-line {
+    animation: none !important;
+  }
+  .ember-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

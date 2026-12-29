@@ -29,7 +29,9 @@ import {
   Gift, 
   Plus,
   Menu,
-  X
+  X,
+  Flame,
+  ExternalLink
 } from "lucide-react";
 
 export default function AdminLayout({
@@ -167,6 +169,43 @@ export default function AdminLayout({
               BETA
             </span>
           </div>
+        </div>
+
+        {/* Section 2.5: SUB-STORES */}
+        <div className="space-y-0.5 pt-1">
+          <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Sub-Stores
+          </div>
+
+          <Link
+            href="/admin/lighter"
+            onClick={() => setMobileMenuOpen(false)}
+            className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition ${
+              isNavActive("/admin/lighter")
+                ? "bg-[#F1F7ED] text-[#2F6F4E] font-bold shadow-xs"
+                : "text-slate-600 hover:bg-[#FAFCF9] hover:text-[#0F2F2A]"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Flame className="w-4 h-4 shrink-0 text-[#D9A441]" />
+              <span>Lighter Sub-Store</span>
+            </div>
+            <span className="bg-[#FAF3E0] text-[#9A6B15] text-[9px] font-bold px-1.5 py-0.5 rounded border border-[#D9A441]/30">
+              SUB
+            </span>
+          </Link>
+
+          <Link
+            href="/lighter"
+            target="_blank"
+            className="flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-500 hover:bg-[#FAFCF9] hover:text-[#2F6F4E] transition"
+          >
+            <div className="flex items-center gap-2.5">
+              <Store className="w-4 h-4 shrink-0" />
+              <span>Open Live Store</span>
+            </div>
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </Link>
         </div>
 
         {/* Section 3: SUPPORT */}
