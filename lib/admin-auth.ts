@@ -1,16 +1,21 @@
 import crypto from "crypto";
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
 import { cookies } from "next/headers";
 
 export const ADMIN_SESSION_COOKIE = "elyqor_admin_session";
 export const SESSION_MAX_AGE_SECONDS = 3 * 24 * 60 * 60; // Exact 3 days (72 hours)
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const OTP_RESEND_COOLDOWN_MS = 30 * 1000; // 30 seconds
-const OTP_MAX_ATTEMPTS = 5;
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const AUTH_FILE = path.join(DATA_DIR, "admin-auth.json");
+const IS_SERVERLESS_READONLY = Boolean(
+  process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+
+const PRIMARY_DATA_DIR = path.join(process.cwd(), "data");
+const PRIMARY_AUTH_FILE = path.join(PRIMARY_DATA_DIR, "admin-auth.json");
+const TMP_DATA_DIR = path.join(os.tmpdir(), "elyqor-data");
+const TMP_AUTH_FILE = path.join(TMP_DATA_DIR, "admin-auth.json");
 
 export interface AdminAllowlistEntry {
   id: string;
@@ -20,19 +25,6 @@ export interface AdminAllowlistEntry {
   telegramChatId: string;
   role: "owner" | "manager";
   createdAt: string;
-}
-
-export interface PendingOtpEntry {
-  challengeId: string;
-  email: string;
-  telegramPhone: string;
-  telegramChatId: string;
-  name: string;
-  role: "owner" | "manager";
-  codeHash: string;
-  attempts: number;
-  expiresAt: number;
-  createdAt: number;
 }
 
 export interface IntegrationSettings {
@@ -45,7 +37,6 @@ export interface IntegrationSettings {
 export interface AdminAuthStore {
   sessionSecret: string;
   admins: AdminAllowlistEntry[];
-  pendingOtps: PendingOtpEntry[];
   integrations: IntegrationSettings;
 }
 
@@ -57,6 +48,21 @@ export interface AdminSessionPayload {
   iat: number; // unix seconds
   exp: number; // unix seconds (iat + 259200)
 }
+
+interface SignedOtpPayload {
+  nonce: string;
+  email: string;
+  telegramPhone: string;
+  telegramChatId: string;
+  name: string;
+  role: "owner" | "manager";
+  codeHash: string;
+  iat: number;
+  exp: number;
+}
+
+// Track used OTP nonces inside the active runtime to block immediate replay
+const usedOtpNonces = new Set<string>();
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
@@ -74,8 +80,9 @@ export function normalizePhone(phone: string): string {
 }
 
 function defaultAuthStore(): AdminAuthStore {
+  const envSecret = (process.env.ADMIN_SESSION_SECRET || "").trim();
   return {
-    sessionSecret: crypto.randomBytes(32).toString("hex"),
+    sessionSecret: envSecret || crypto.randomBytes(32).toString("hex"),
     admins: [
       {
         id: "adm_owner_01",
@@ -87,7 +94,6 @@ function defaultAuthStore(): AdminAuthStore {
         createdAt: new Date().toISOString(),
       },
     ],
-    pendingOtps: [],
     integrations: {
       telegramBotToken: (process.env.TELEGRAM_BOT_TOKEN || "").trim(),
       telegramOrderChatId: (process.env.TELEGRAM_ORDER_CHAT_ID || "").trim(),
@@ -98,37 +104,89 @@ function defaultAuthStore(): AdminAuthStore {
 }
 
 let authWriteChain: Promise<void> = Promise.resolve();
+let inMemoryAuthStore: AdminAuthStore | null = null;
+
+function isReadOnlyFsError(err: unknown): boolean {
+  const code = (err as NodeJS.ErrnoException)?.code;
+  return code === "EROFS" || code === "EACCES" || code === "EPERM";
+}
+
+function mergeWithEnvDefaults(parsed: Partial<AdminAuthStore>): AdminAuthStore {
+  const fallback = defaultAuthStore();
+  return {
+    sessionSecret: parsed.sessionSecret || fallback.sessionSecret,
+    admins:
+      Array.isArray(parsed.admins) && parsed.admins.length > 0
+        ? parsed.admins
+        : fallback.admins,
+    integrations: {
+      telegramBotToken: parsed.integrations?.telegramBotToken || "",
+      telegramOrderChatId: parsed.integrations?.telegramOrderChatId || "",
+      googleSheetsWebhookUrl: parsed.integrations?.googleSheetsWebhookUrl || "",
+      siteUrl: parsed.integrations?.siteUrl || "",
+    },
+  };
+}
 
 export async function readAdminAuthStore(): Promise<AdminAuthStore> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+  // 1. On serverless, check /tmp first if admin updated settings during this instance
+  if (IS_SERVERLESS_READONLY) {
+    try {
+      const tmpRaw = await fs.readFile(TMP_AUTH_FILE, "utf8");
+      const merged = mergeWithEnvDefaults(JSON.parse(tmpRaw));
+      inMemoryAuthStore = merged;
+      return merged;
+    } catch {
+      // fall through to primary or env seed
+    }
+  }
+
+  // 2. Try reading bundled/local data/admin-auth.json (never writes here on Vercel)
   try {
-    const raw = await fs.readFile(AUTH_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<AdminAuthStore>;
-    const fallback = defaultAuthStore();
-    return {
-      sessionSecret: parsed.sessionSecret || fallback.sessionSecret,
-      admins: Array.isArray(parsed.admins) && parsed.admins.length > 0 ? parsed.admins : fallback.admins,
-      pendingOtps: Array.isArray(parsed.pendingOtps) ? parsed.pendingOtps : [],
-      integrations: {
-        telegramBotToken: parsed.integrations?.telegramBotToken || "",
-        telegramOrderChatId: parsed.integrations?.telegramOrderChatId || "",
-        googleSheetsWebhookUrl: parsed.integrations?.googleSheetsWebhookUrl || "",
-        siteUrl: parsed.integrations?.siteUrl || "",
-      },
-    };
+    const raw = await fs.readFile(PRIMARY_AUTH_FILE, "utf8");
+    const merged = mergeWithEnvDefaults(JSON.parse(raw));
+    inMemoryAuthStore = merged;
+    return merged;
   } catch {
+    if (inMemoryAuthStore) return inMemoryAuthStore;
     const seed = defaultAuthStore();
-    await fs.writeFile(AUTH_FILE, JSON.stringify(seed, null, 2), "utf8");
+    inMemoryAuthStore = seed;
+
+    // Only attempt to seed on disk when NOT on read-only serverless
+    if (!IS_SERVERLESS_READONLY) {
+      try {
+        await fs.mkdir(PRIMARY_DATA_DIR, { recursive: true });
+        await fs.writeFile(PRIMARY_AUTH_FILE, JSON.stringify(seed, null, 2), "utf8");
+      } catch (writeErr) {
+        if (!isReadOnlyFsError(writeErr)) {
+          // ignore non-critical seed write errors on ephemeral hosts
+        }
+      }
+    }
     return seed;
   }
 }
 
 export async function writeAdminAuthStore(store: AdminAuthStore): Promise<void> {
+  inMemoryAuthStore = store;
   const task = authWriteChain.then(async () => {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    const tmp = `${AUTH_FILE}.${Date.now()}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(store, null, 2), "utf8");
-    await fs.rename(tmp, AUTH_FILE);
+    const serialized = JSON.stringify(store, null, 2);
+
+    if (!IS_SERVERLESS_READONLY) {
+      try {
+        await fs.mkdir(PRIMARY_DATA_DIR, { recursive: true });
+        const tmp = `${PRIMARY_AUTH_FILE}.${Date.now()}.tmp`;
+        await fs.writeFile(tmp, serialized, "utf8");
+        await fs.rename(tmp, PRIMARY_AUTH_FILE);
+        return;
+      } catch (err) {
+        if (!isReadOnlyFsError(err)) throw err;
+      }
+    }
+
+    // Read-only serverless fallback (Vercel / Lambda) -> /tmp
+    await fs.mkdir(TMP_DATA_DIR, { recursive: true });
+    await fs.writeFile(TMP_AUTH_FILE, serialized, "utf8");
   });
   authWriteChain = task.catch(() => {});
   return task;
@@ -160,13 +218,13 @@ export function hashOtp(code: string, secret: string): string {
   return crypto.createHash("sha256").update(`${code}:${secret}`).digest("hex");
 }
 
-export function signSessionToken(payload: AdminSessionPayload, secret: string): string {
+function signPayload<T>(payload: T, secret: string): string {
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", secret).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
 
-export function verifySessionToken(token: string | undefined, secret: string): AdminSessionPayload | null {
+function verifySignedPayload<T>(token: string | undefined, secret: string): T | null {
   if (!token || !token.includes(".")) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
@@ -179,18 +237,33 @@ export function verifySessionToken(token: string | undefined, secret: string): A
   if (!crypto.timingSafeEqual(sigBuf, expBuf)) return null;
 
   try {
-    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as AdminSessionPayload;
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (!payload?.email || typeof payload.exp !== "number" || payload.exp <= nowSec) {
-      return null;
-    }
-    return payload;
+    return JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as T;
   } catch {
     return null;
   }
 }
 
-export function createSessionCookieToken(admin: AdminAllowlistEntry, store: AdminAuthStore): {
+export function signSessionToken(payload: AdminSessionPayload, secret: string): string {
+  return signPayload(payload, secret);
+}
+
+export function verifySessionToken(
+  token: string | undefined,
+  secret: string
+): AdminSessionPayload | null {
+  const payload = verifySignedPayload<AdminSessionPayload>(token, secret);
+  if (!payload) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!payload.email || typeof payload.exp !== "number" || payload.exp <= nowSec) {
+    return null;
+  }
+  return payload;
+}
+
+export function createSessionCookieToken(
+  admin: AdminAllowlistEntry,
+  store: AdminAuthStore
+): {
   token: string;
   payload: AdminSessionPayload;
 } {
@@ -201,7 +274,7 @@ export function createSessionCookieToken(admin: AdminAllowlistEntry, store: Admi
     telegramPhone: admin.telegramPhone,
     role: admin.role,
     iat,
-    exp: iat + SESSION_MAX_AGE_SECONDS, // 3 days exact
+    exp: iat + SESSION_MAX_AGE_SECONDS, // Exact 3 days (72 hours)
   };
   return {
     token: signSessionToken(payload, getSigningSecret(store)),
@@ -221,7 +294,9 @@ export async function getSessionFromCookies(): Promise<AdminSessionPayload | nul
   }
 }
 
-export async function getSessionFromRequest(request: Request): Promise<AdminSessionPayload | null> {
+export async function getSessionFromRequest(
+  request: Request
+): Promise<AdminSessionPayload | null> {
   const cookieHeader = request.headers.get("cookie") || "";
   const match = cookieHeader
     .split(";")
@@ -234,18 +309,38 @@ export async function getSessionFromRequest(request: Request): Promise<AdminSess
   return verifySessionToken(token, getSigningSecret(store));
 }
 
-export async function issueOtpChallenge(emailInput: string, phoneInput: string): Promise<
-  | { ok: true; challengeId: string; code: string; admin: AdminAllowlistEntry; expiresInSeconds: number }
+export async function issueOtpChallenge(
+  emailInput: string,
+  phoneInput: string
+): Promise<
+  | {
+      ok: true;
+      challengeId: string;
+      code: string;
+      admin: AdminAllowlistEntry;
+      expiresInSeconds: number;
+    }
   | { ok: false; status: number; error: string }
 > {
   const email = normalizeEmail(emailInput);
   const phone = normalizePhone(phoneInput);
   const store = await readAdminAuthStore();
+
+  // Require a shared signing secret on serverless so OTP & session stay consistent across lambdas
+  if (IS_SERVERLESS_READONLY && !(process.env.ADMIN_SESSION_SECRET || "").trim()) {
+    return {
+      ok: false,
+      status: 500,
+      error:
+        "ADMIN_SESSION_SECRET is missing in Vercel Environment Variables. Add it and redeploy.",
+    };
+  }
+
   const envOwnerEmail = normalizeEmail(process.env.ADMIN_EMAIL || "");
   const envOwnerPhone = normalizePhone(process.env.ADMIN_TELEGRAM_PHONE || "");
   const envOwnerChatId = (process.env.ADMIN_TELEGRAM_CHAT_ID || "").trim();
 
-  // Always honor current .env.local owner credentials so updating env never gets shadowed by an older data/admin-auth.json
+  // Always honor current .env / Vercel env owner credentials
   const envOwnerMatch =
     Boolean(envOwnerEmail && envOwnerPhone) &&
     email === envOwnerEmail &&
@@ -253,7 +348,8 @@ export async function issueOtpChallenge(emailInput: string, phoneInput: string):
 
   const admin =
     store.admins.find(
-      (a) => normalizeEmail(a.email) === email && normalizePhone(a.telegramPhone) === phone
+      (a) =>
+        normalizeEmail(a.email) === email && normalizePhone(a.telegramPhone) === phone
     ) ||
     (envOwnerMatch
       ? {
@@ -275,43 +371,25 @@ export async function issueOtpChallenge(emailInput: string, phoneInput: string):
     };
   }
 
+  // Stateless HMAC-SHA256 signed OTP challenge (zero disk write required — works 100% on Vercel)
   const now = Date.now();
-  // Clean expired OTPs
-  store.pendingOtps = store.pendingOtps.filter((o) => o.expiresAt > now);
-
-  const recent = store.pendingOtps.find(
-    (o) => o.email === admin.email && now - o.createdAt < OTP_RESEND_COOLDOWN_MS
-  );
-  if (recent) {
-    const wait = Math.ceil((OTP_RESEND_COOLDOWN_MS - (now - recent.createdAt)) / 1000);
-    return {
-      ok: false,
-      status: 429,
-      error: `Please wait ${wait}s before requesting another Telegram code.`,
-    };
-  }
-
-  // Generate 6-digit CSPRNG OTP
   const code = String(crypto.randomInt(100000, 1000000));
-  const challengeId = `otp_${crypto.randomBytes(12).toString("hex")}`;
   const secret = getSigningSecret(store);
 
-  // Replace previous challenges for this admin
-  store.pendingOtps = store.pendingOtps.filter((o) => o.email !== admin.email);
-  store.pendingOtps.push({
-    challengeId,
+  const otpPayload: SignedOtpPayload = {
+    nonce: crypto.randomBytes(12).toString("hex"),
     email: admin.email,
     telegramPhone: admin.telegramPhone,
     telegramChatId: admin.telegramChatId,
     name: admin.name,
     role: admin.role,
     codeHash: hashOtp(code, secret),
-    attempts: 0,
-    expiresAt: now + OTP_TTL_MS,
-    createdAt: now,
-  });
+    iat: now,
+    exp: now + OTP_TTL_MS,
+  };
 
-  await writeAdminAuthStore(store);
+  const challengeId = signPayload(otpPayload, secret);
+
   return {
     ok: true,
     challengeId,
@@ -334,24 +412,42 @@ export async function verifyOtpChallenge(
   }
 
   const store = await readAdminAuthStore();
-  const now = Date.now();
-  const entry = store.pendingOtps.find((o) => o.challengeId === challengeId);
-
-  if (!entry) {
-    return { ok: false, status: 400, error: "Verification session expired. Request a new code." };
-  }
-  if (entry.expiresAt <= now) {
-    store.pendingOtps = store.pendingOtps.filter((o) => o.challengeId !== challengeId);
-    await writeAdminAuthStore(store);
-    return { ok: false, status: 400, error: "OTP code has expired. Please request a new code." };
-  }
-  if (entry.attempts >= OTP_MAX_ATTEMPTS) {
-    store.pendingOtps = store.pendingOtps.filter((o) => o.challengeId !== challengeId);
-    await writeAdminAuthStore(store);
-    return { ok: false, status: 429, error: "Too many wrong attempts. Request a new code." };
+  if (IS_SERVERLESS_READONLY && !(process.env.ADMIN_SESSION_SECRET || "").trim()) {
+    return {
+      ok: false,
+      status: 500,
+      error:
+        "ADMIN_SESSION_SECRET is missing in Vercel Environment Variables. Add it and redeploy.",
+    };
   }
 
   const secret = getSigningSecret(store);
+  const entry = verifySignedPayload<SignedOtpPayload>(challengeId, secret);
+
+  if (!entry || !entry.nonce || !entry.codeHash) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Verification session is invalid. Please request a new code.",
+    };
+  }
+
+  if (usedOtpNonces.has(entry.nonce)) {
+    return {
+      ok: false,
+      status: 400,
+      error: "This code has already been used. Please request a new code.",
+    };
+  }
+
+  if (typeof entry.exp !== "number" || entry.exp <= Date.now()) {
+    return {
+      ok: false,
+      status: 400,
+      error: "OTP code has expired (5 min limit). Please request a new code.",
+    };
+  }
+
   const providedHash = Buffer.from(hashOtp(code, secret), "hex");
   const expectedHash = Buffer.from(entry.codeHash, "hex");
   const valid =
@@ -359,19 +455,22 @@ export async function verifyOtpChallenge(
     crypto.timingSafeEqual(providedHash, expectedHash);
 
   if (!valid) {
-    entry.attempts += 1;
-    await writeAdminAuthStore(store);
-    const left = Math.max(0, OTP_MAX_ATTEMPTS - entry.attempts);
     return {
       ok: false,
       status: 401,
-      error: left > 0 ? `Invalid code. ${left} attempt(s) remaining.` : "Invalid code. Request a new one.",
+      error: "Invalid 6-digit verification code. Please check Telegram and try again.",
     };
   }
 
+  usedOtpNonces.add(entry.nonce);
+  if (usedOtpNonces.size > 500) {
+    const first = usedOtpNonces.values().next().value;
+    if (first) usedOtpNonces.delete(first);
+  }
+
   const admin: AdminAllowlistEntry =
-    store.admins.find((a) => a.email === entry.email) || {
-      id: "adm_tmp",
+    store.admins.find((a) => normalizeEmail(a.email) === normalizeEmail(entry.email)) || {
+      id: "adm_env_owner",
       name: entry.name,
       email: entry.email,
       telegramPhone: entry.telegramPhone,
@@ -379,10 +478,6 @@ export async function verifyOtpChallenge(
       role: entry.role,
       createdAt: new Date().toISOString(),
     };
-
-  // Single-use OTP: remove challenge after success
-  store.pendingOtps = store.pendingOtps.filter((o) => o.challengeId !== challengeId);
-  await writeAdminAuthStore(store);
 
   const { token, payload } = createSessionCookieToken(admin, store);
   return { ok: true, token, session: payload };
